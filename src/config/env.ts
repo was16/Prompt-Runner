@@ -1,9 +1,17 @@
 import { z } from "zod";
 
+/** An empty value, as in .env.example, means "not set". */
+const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => (value === "" ? undefined : value), schema.optional());
+
 const envSchema = z.object({
   SUPABASE_URL: z.url(),
   SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
   SUPABASE_SECRET_KEY: z.string().min(1),
+  ANTHROPIC_API_KEY: optional(z.string()),
+  OPENAI_API_KEY: optional(z.string()),
+  GEMINI_API_KEY: optional(z.string()),
+  OLLAMA_BASE_URL: optional(z.url()),
 });
 
 export type Env = z.infer<typeof envSchema>;

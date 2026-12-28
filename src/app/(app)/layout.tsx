@@ -14,6 +14,9 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           <Link href="/" className="font-semibold">
             Prompt Runner
           </Link>
+          <Link href="/runs" className="underline-offset-4 hover:underline">
+            History
+          </Link>
           {user.role === "admin" && (
             <nav aria-label="Admin" className="flex gap-4">
               <Link href="/admin/templates" className="underline-offset-4 hover:underline">

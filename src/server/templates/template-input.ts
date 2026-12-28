@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { LIMITS } from "@/config/limits";
 import { PROVIDER_IDS } from "@/config/providers";
+import { normalizeText } from "@/lib/text";
 
 export const templateIdSchema = z.uuid();
 
@@ -17,8 +18,7 @@ export const detailsSchema = z.object({
 export const promptSchema = z.object({
   systemPrompt: z
     .string()
-    // Browsers submit line breaks as CRLF, which would make an unchanged prompt look edited.
-    .transform((value) => value.replaceAll("\r\n", "\n").trim())
+    .transform(normalizeText)
     .pipe(
       z
         .string()

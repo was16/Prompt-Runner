@@ -5,15 +5,13 @@ import type { ReactNode } from "react";
 
 import { TemplateBanner } from "@/components/template-banner";
 import { Badge } from "@/components/ui/badge";
+import { formatDate } from "@/lib/format-date";
 import { getBannerUrl } from "@/server/templates/banner-service";
 import { getTemplate } from "@/server/templates/templates-service";
 
 import { BannerForms, DetailsForm, PromptForm } from "./template-forms";
 
 export const metadata: Metadata = { title: "Edit template" };
-
-const formatDate = (value: string) =>
-  `${new Date(value).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} UTC`;
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (

@@ -1,5 +1,6 @@
 import { FormField, SelectField, TextareaField } from "@/components/form-field";
 import { LIMITS } from "@/config/limits";
+import { MODEL_PRICES } from "@/config/llm-pricing";
 import { PROVIDERS } from "@/config/providers";
 
 import type { PromptValues } from "./actions";
@@ -36,9 +37,17 @@ export function PromptFields({ values }: { values: PromptValues }) {
           defaultValue={values.model}
           maxLength={LIMITS.model}
           autoComplete="off"
+          list="known-models"
           spellCheck={false}
         />
       </div>
+      <datalist id="known-models">
+        {MODEL_PRICES.map(({ provider, model }) => (
+          <option key={model} value={model}>
+            {PROVIDERS.find(({ id }) => id === provider)?.label}
+          </option>
+        ))}
+      </datalist>
     </>
   );
 }

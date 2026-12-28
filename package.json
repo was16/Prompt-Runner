@@ -14,14 +14,18 @@
     "test:integration": "vitest run --project integration",
     "env:local": "node scripts/ensure-local-env.mjs",
     "db:types": "supabase gen types typescript --schema public > src/server/db/database.types.ts",
-    "admin:bootstrap": "node --env-file-if-exists=.env.local scripts/bootstrap-admin.ts"
+    "admin:bootstrap": "node --env-file-if-exists=.env.local scripts/bootstrap-admin.ts",
+    "llm:check": "node --env-file-if-exists=.env.local scripts/llm-check.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@google/genai": "^3.12.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.121.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "next": "16.5.3",
+    "openai": "^7.82.1",
     "radix-ui": "^1.10.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",

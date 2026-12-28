@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import type { TestProject } from "vitest/node";
 
 import { startFakeOllama } from "./fake-ollama";
+import { startFakeResend } from "./fake-resend";
 
 const PORT = 3199;
 
@@ -11,6 +12,7 @@ declare module "vitest" {
   export interface ProvidedContext {
     appUrl: string;
     ollamaUrl: string;
+    resendUrl: string;
   }
 }
 
@@ -24,15 +26,19 @@ export default async function setup(project: TestProject) {
 
   const appUrl = `http://localhost:${PORT}`;
   const ollama = await startFakeOllama();
+  const resend = await startFakeResend();
   const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", `${PORT}`], {
     stdio: ["ignore", "ignore", "inherit"],
-    // Empty keys win over .env.local, so tests can never spend money.
+    // These values win over .env.local, so tests can never spend money or send emails.
     env: {
       ...process.env,
       ANTHROPIC_API_KEY: "",
       OPENAI_API_KEY: "",
       GEMINI_API_KEY: "",
       OLLAMA_BASE_URL: ollama.url,
+      RESEND_API_KEY: "re_fake",
+      RESEND_BASE_URL: resend.url,
+      EMAIL_FROM: "Prompt Runner <runs@example.com>",
     },
   });
   let exited = false;
@@ -43,6 +49,7 @@ export default async function setup(project: TestProject) {
     if (exited || Date.now() > deadline) {
       server.kill();
       ollama.close();
+      resend.close();
       throw new Error("The app did not start. Is the build up to date and local Supabase running?");
     }
     await new Promise((resolve) => setTimeout(resolve, 200));
@@ -51,13 +58,16 @@ export default async function setup(project: TestProject) {
   await new Promise((resolve) => setTimeout(resolve, 300));
   if (exited) {
     ollama.close();
+    resend.close();
     throw new Error(`Port ${PORT} is already in use.`);
   }
 
   project.provide("appUrl", appUrl);
   project.provide("ollamaUrl", ollama.url);
+  project.provide("resendUrl", resend.url);
   return () => {
     server.kill();
     ollama.close();
+    resend.close();
   };
 }

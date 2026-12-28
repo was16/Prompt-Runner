@@ -37,5 +37,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # Linux may hand these ports to temporary connections, and Supabase then fails to start.
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54420-54429
       - run: npx supabase start -x studio,imgproxy,vector,logflare,edge-runtime,realtime,supavisor,postgres-meta
       - run: npm run test:integration

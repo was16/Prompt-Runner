@@ -94,7 +94,7 @@ describe("test button", () => {
     generate.mockResolvedValue({ json: { answer: "ready" }, text: "", usage: { inputTokens: 1, outputTokens: 1 } });
     await expect(testIntegration("openai", "gpt-6-luna")).resolves.toEqual({
       ok: true,
-      message: "It works. gpt-6-luna answered.",
+      message: expect.stringMatching(/^It works\. gpt-6-luna answered in \d+\.\d seconds\.$/),
     });
   });
 

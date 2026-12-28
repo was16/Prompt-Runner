@@ -355,7 +355,7 @@ describe("changing integrations", () => {
   test("the test button reports what happened", async () => {
     const press = async (id: string, values = {}) =>
       (await admin.submit(admin.form(await admin.open(`/admin/integrations/${id}`), "Test connection"), values)).html;
-    expect(await press("ollama", { model: "check" })).toContain("It works. check answered.");
+    expect(await press("ollama", { model: "check" })).toContain("It works. check answered in ");
     const failure = await press("ollama", { model: "error" });
     expect(failure).toContain("The service did not answer.");
     expect(failure).not.toContain("secret provider detail");

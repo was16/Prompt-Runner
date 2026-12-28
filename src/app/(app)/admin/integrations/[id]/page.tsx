@@ -2,8 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { MODEL_PRICES } from "@/config/llm-pricing";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { MODEL_PRICES, PRICES_CHECKED_ON } from "@/config/llm-pricing";
 import { formatDate } from "@/lib/format-date";
+import { formatLimits } from "@/lib/format-limits";
+import { formatCost } from "@/lib/format-usage";
 import { getIntegration } from "@/server/integrations/integrations-service";
 
 import { RemoveForm, SettingsForm, TestForm } from "./integration-forms";
@@ -17,7 +27,7 @@ export default async function IntegrationPage({ params }: PageProps<"/admin/inte
   const integration = await getIntegration((await params).id);
   if (!integration) notFound();
   const { id, label, secret, saved } = integration;
-  const models = MODEL_PRICES.filter(({ provider }) => provider === id).map(({ model }) => model);
+  const models = MODEL_PRICES.filter(({ provider }) => provider === id);
 
   return (
     <>
@@ -45,13 +55,58 @@ export default async function IntegrationPage({ params }: PageProps<"/admin/inte
         />
       </section>
 
+      {models.length > 0 && (
+        <section aria-labelledby="models-heading" className="space-y-3 border-t pt-6">
+          <h2 id="models-heading" className="font-medium">
+            Models
+          </h2>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Model</TableHead>
+                <TableHead>Free tier requests</TableHead>
+                <TableHead>First paid tier requests</TableHead>
+                <TableHead>Paid price, input / output</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {models.map(({ model, input, output, freeTier, paidTier }) => (
+                <TableRow key={model}>
+                  <TableCell>{model}</TableCell>
+                  <TableCell>{formatLimits(freeTier)}</TableCell>
+                  <TableCell>{formatLimits(paidTier)}</TableCell>
+                  <TableCell>{`${formatCost(input)} / ${formatCost(output)}`}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          <p className="text-xs text-muted-foreground">
+            {`Prices are per million tokens. Checked on ${PRICES_CHECKED_ON}. Limits vary by account and can change.`}
+            {id === "gemini" && (
+              <>
+                {" Google does not publish them, so these are third-party readings. "}
+                <a
+                  href="https://aistudio.google.com/rate-limit"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline underline-offset-4"
+                >
+                  See the limits of your account
+                </a>
+                . Google may use text sent through the free tier to improve its products.
+              </>
+            )}
+          </p>
+        </section>
+      )}
+
       {saved && (
         <>
           <section aria-labelledby="test-heading" className="space-y-3 border-t pt-6">
             <h2 id="test-heading" className="font-medium">
               Test
             </h2>
-            <TestForm id={id} models={models} />
+            <TestForm id={id} models={models.map(({ model }) => model)} />
           </section>
           <section aria-labelledby="remove-heading" className="space-y-3 border-t pt-6">
             <h2 id="remove-heading" className="font-medium">

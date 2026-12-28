@@ -53,7 +53,7 @@ Folders appear when a story needs them. The tag shows which one.
 │       │   ├── cost.ts                 usage × price table
 │       │   └── providers/              anthropic, openai, gemini, ollama, mock
 │       ├── runs/                   P3  create, execute, list, get
-│       ├── deck/                   P3  Zod deck schema, deck → text; P4 deck → pptx, file storage
+│       ├── deck/                   P3  Zod deck schema, deck → text; P4 deck → pptx, file storage; P6 layouts and design
 │       ├── email/                  P4  log and Resend transports
 │       ├── integrations/           P5a keys in Supabase Vault: save, test, read
 │       └── usage/                  P5  tokens and cost per month, template and run

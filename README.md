@@ -10,7 +10,7 @@ Built with Next.js, TypeScript and Supabase. It runs without any API key, thanks
 
 - **Curated prompts:** admins write the prompt and choose the provider and model. Everyone else only types instructions.
 - **Several AI providers:** Anthropic, OpenAI, Google Gemini and self-hosted Ollama, behind one interface.
-- **Real deliverables:** each run becomes text and an editable PowerPoint file, to download or receive by email.
+- **Real deliverables:** each run becomes text and an editable PowerPoint file, to download or receive by email. The AI picks a layout for each slide: bullets, key figures, cards or a timeline.
 - **Version history:** every prompt change is a new version, and each run records the one it used.
 - **Keys in the app:** admins set provider and email keys on a page. They are stored encrypted and never shown again.
 - **Cost tracking:** each run stores its tokens and estimated cost. Admins see them per run, template and month.

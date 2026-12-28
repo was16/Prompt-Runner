@@ -1,22 +1,27 @@
 import { z } from "zod";
 
-/** Providers do not enforce lengths, so the descriptions repeat them for the model. */
+import { cleanLine, cleanText } from "@/lib/text";
+
+/**
+ * Providers do not enforce lengths, so the descriptions repeat them for the model.
+ * Control characters are removed here: they would make the PowerPoint file invalid.
+ */
 const slideSchema = z.object({
-  title: z.string().trim().min(1).max(120).describe("Slide title, at most 120 characters"),
+  title: z.string().overwrite(cleanLine).min(1).max(120).describe("Slide title, at most 120 characters"),
   bullets: z
-    .array(z.string().trim().min(1).max(200).describe("One point, at most 200 characters"))
+    .array(z.string().overwrite(cleanLine).min(1).max(200).describe("One point, at most 200 characters"))
     .min(1)
     .max(6)
     .describe("1 to 6 bullet points"),
   notes: z
     .string()
-    .trim()
+    .overwrite(cleanText)
     .max(1_000)
     .describe("Speaker notes, at most 1000 characters; an empty string if there are none"),
 });
 
 export const deckSchema = z.object({
-  title: z.string().trim().min(1).max(120).describe("Deck title, at most 120 characters"),
+  title: z.string().overwrite(cleanLine).min(1).max(120).describe("Deck title, at most 120 characters"),
   slides: z.array(slideSchema).min(1).max(12).describe("1 to 12 slides"),
 });
 

@@ -5,7 +5,27 @@ export type Database = {
   
   "public": {
           Tables: {
-            "profiles": {
+            "deliveries": {
+                  Row: {
+                    "created_at": string,"error": string | null,"provider_message_id": string | null,"run_id": string,"sent_at": string | null,"status": string,"to_email": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"error"?: string | null,"provider_message_id"?: string | null,"run_id": string,"sent_at"?: string | null,"status"?: string,"to_email": string
+                  }
+                  Update: {
+                    "created_at"?: string,"error"?: string | null,"provider_message_id"?: string | null,"run_id"?: string,"sent_at"?: string | null,"status"?: string,"to_email"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "deliveries_run_id_fkey"
+      columns: ["run_id"]
+isOneToOne: true
+      referencedRelation: "runs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"profiles": {
                   Row: {
                     "confirmed_at": string | null,"created_at": string,"email": string,"role": string,"user_id": string
                   }

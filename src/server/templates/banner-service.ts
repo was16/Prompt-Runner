@@ -31,6 +31,13 @@ export async function getBannerUrl(path: string | null): Promise<string | null> 
   return data.signedUrl;
 }
 
+/** For the server's own use: it does not check who is asking. */
+export async function downloadBanner(path: string): Promise<Uint8Array> {
+  const { data, error } = await createAdminClient().storage.from(BUCKET).download(path);
+  if (error) throw new Error(`Could not download a banner: ${error.message}`);
+  return new Uint8Array(await data.arrayBuffer());
+}
+
 export async function uploadBanner(templateId: unknown, file: unknown): Promise<ActionResult> {
   await requireAdmin();
   const id = templateIdSchema.safeParse(templateId);

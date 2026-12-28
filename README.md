@@ -2,7 +2,7 @@
 
 An invite-only web app that runs curated LLM prompts and delivers the result as text and a PowerPoint deck.
 
-> **Status:** in development. People can sign in by invitation, manage templates and run prompts. The PowerPoint file and email delivery come next.
+> **Status:** in development. The main features work: invitations, templates, runs, PowerPoint files and email delivery. A public demo comes next.
 
 Built with Next.js, TypeScript and Supabase. All templates and data are fictional.
 
@@ -24,7 +24,8 @@ Open <http://localhost:3100> and sign in with a seeded account. The password for
 | `user@example.com` | User |
 
 - `npm run dev` creates `.env.local` from the local Supabase stack the first time.
-- Emails are not really sent. Read them at <http://localhost:54424>.
+- Invitation and password emails are not really sent. Read them at <http://localhost:54424>.
+- Runs send no email until you set a Resend key. The server log notes each email it skipped.
 - The app and Supabase use non-default ports, so they can run beside other local projects.
 
 ## Commands
@@ -59,9 +60,20 @@ On Windows, if Vitest reports "failed to find the runner", the terminal was open
 1. The run is saved and the person sees its page right away.
 2. The server calls the template's provider in the background, using Next.js `after()`.
 3. The answer must match a schema. An invalid answer is retried once, then the run fails with a readable message.
-4. Tokens and estimated cost are saved, also for failed runs when the provider reports them.
+4. The server builds a PowerPoint file, stores it privately and emails the text and the file to the person who started the run.
+5. Tokens and estimated cost are saved, also for failed runs when the provider reports them.
+
+A run is **Done** only when the file and the email were delivered. If either fails, the run shows as **Failed** with the reason, and the text already produced stays available.
 
 If the server stops mid-run, the run is marked as interrupted after 6 minutes and can be submitted again. Each person can have one run in progress and 20 runs in 24 hours.
+
+## Email
+
+Set `RESEND_API_KEY` and `EMAIL_FROM` to email each result through [Resend](https://resend.com). Without a key, runs still finish and the file can be downloaded. Sending has not been checked with a real key yet; automated tests use a simulated Resend server.
+
+- **Without a verified domain**, Resend delivers only to the address of your Resend account. Runs by anyone else then end as failed.
+- **On a public demo, leave the key empty.** Demo accounts have invented addresses, and bounced emails harm the sender's reputation.
+- Resend's free plan allows 100 emails per day, shared with the invitation emails (checked on 2026-12-28).
 
 ## AI providers
 

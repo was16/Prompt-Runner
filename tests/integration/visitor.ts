@@ -39,7 +39,7 @@ export class Visitor {
     return { path: page.path, fields };
   }
 
-  async submit(form: Form, values: Record<string, string> = {}): Promise<Page> {
+  async submit(form: Form, values: Record<string, string | File> = {}): Promise<Page> {
     const body = new FormData();
     for (const [name, value] of form.fields) if (!(name in values)) body.append(name, value);
     for (const [name, value] of Object.entries(values)) body.append(name, value);

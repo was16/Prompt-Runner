@@ -97,7 +97,12 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "create_prompt_template":
+{ Args: { "p_created_by": string,"p_model": string,"p_name": string,"p_provider": string,"p_system_prompt": string }; Returns: string
+                           },
+"save_prompt_version":
+{ Args: { "p_created_by": string,"p_expected_version": number,"p_model": string,"p_provider": string,"p_system_prompt": string,"p_template_id": string }; Returns: number
+                           }
           }
           Enums: {
             [_ in never]: never

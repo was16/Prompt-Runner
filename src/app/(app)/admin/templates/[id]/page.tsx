@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { TemplateBanner } from "@/components/template-banner";
 import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/format-date";
+import { listReadyProviders } from "@/server/integrations/integrations-service";
 import { getBannerUrl } from "@/server/templates/banner-service";
 import { getTemplate } from "@/server/templates/templates-service";
 
@@ -26,6 +27,7 @@ export default async function EditTemplatePage({ params }: PageProps<"/admin/tem
   const template = await getTemplate((await params).id);
   if (!template) notFound();
   const bannerUrl = await getBannerUrl(template.bannerPath);
+  const readyProviders = await listReadyProviders();
   const { current } = template;
 
   return (
@@ -41,6 +43,7 @@ export default async function EditTemplatePage({ params }: PageProps<"/admin/tem
         <PromptForm
           templateId={template.id}
           version={current.version}
+          readyProviders={readyProviders}
           current={{
             systemPrompt: current.system_prompt,
             provider: current.provider,

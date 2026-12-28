@@ -54,7 +54,8 @@ Folders appear when a story needs them. The tag shows which one.
 │       │   └── providers/              anthropic, openai, gemini, ollama, mock
 │       ├── runs/                   P3  create, execute, list, get
 │       ├── deck/                   P3  Zod deck schema, deck → text; P4 deck → pptx, file storage
-│       └── email/                  P4  log and Resend transports
+│       ├── email/                  P4  log and Resend transports
+│       └── integrations/           P5a keys in Supabase Vault: save, test, read
 └── tests/
     ├── unit/                           no network, no Docker
     └── integration/                    needs the local Supabase stack

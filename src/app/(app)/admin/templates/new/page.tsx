@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { requireAdmin } from "@/server/auth/current-user";
+import { listReadyProviders } from "@/server/integrations/integrations-service";
 
 import { NewTemplateForm } from "./new-template-form";
 
@@ -11,7 +12,7 @@ export default async function NewTemplatePage() {
   return (
     <>
       <h1 className="text-xl font-semibold">New template</h1>
-      <NewTemplateForm />
+      <NewTemplateForm readyProviders={await listReadyProviders()} />
     </>
   );
 }

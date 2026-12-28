@@ -5,7 +5,13 @@ import { PROVIDERS } from "@/config/providers";
 
 import type { PromptValues } from "./actions";
 
-export function PromptFields({ values }: { values: PromptValues }) {
+export function PromptFields({
+  values,
+  readyProviders,
+}: {
+  values: PromptValues;
+  readyProviders: string[];
+}) {
   return (
     <>
       <TextareaField
@@ -26,7 +32,7 @@ export function PromptFields({ values }: { values: PromptValues }) {
         >
           {PROVIDERS.map((provider) => (
             <option key={provider.id} value={provider.id}>
-              {provider.label}
+              {readyProviders.includes(provider.id) ? provider.label : `${provider.label}, not set up`}
             </option>
           ))}
         </SelectField>

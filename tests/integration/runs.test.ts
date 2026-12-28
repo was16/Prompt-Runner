@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import JSZip from "jszip";
-import { afterAll, beforeAll, describe, expect, inject, test } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, inject, test } from "vitest";
 
 import type { SentEmail } from "./fake-resend";
 import {
@@ -14,6 +14,7 @@ import {
   service,
 } from "./supabase";
 import { PNG } from "../images";
+import { saveTestIntegrations } from "./test-integrations";
 import { type Page, Visitor } from "./visitor";
 
 const SEED_TEMPLATE = "00000000-0000-4000-8000-000000000010";
@@ -204,7 +205,6 @@ describe("failures are readable", () => {
     ["ollama", "invalid", "invalid_output", "unusable answer twice", 200],
     ["ollama", "error", "unavailable", "busy or unavailable", null],
     ["anthropic", "any", "not_configured", SETUP_MESSAGE, null],
-    ["openai", "any", "not_configured", SETUP_MESSAGE, null],
     ["gemini", "any", "not_configured", SETUP_MESSAGE, null],
   ])("%s with model %s: %s", async (provider, model, code, message, tokensIn) => {
     const { visitor } = await newUser();
@@ -321,6 +321,45 @@ describe("deliverables", () => {
     const { data } = await service.from("runs").insert(await pastRun(id)).select("id").single().throwOnError();
     expect((await visitor.open(`/runs/${data.id}`)).html).not.toContain("Download PowerPoint");
     expect((await visitor.redirectFrom(`/runs/${data.id}/deck`)).status).toBe(404);
+  });
+});
+
+describe("changing integrations", () => {
+  // These settings are shared by the whole file, whose tests run one after another.
+  afterEach(() => saveTestIntegrations(service, inject("ollamaUrl")));
+
+  test("the next run uses a new address, without a restart", async () => {
+    const { visitor } = await newUser();
+    const template = await newTemplate("ollama", "valid");
+    const settings = "/admin/integrations/ollama";
+    const removed = await admin.submit(admin.form(await admin.open(settings), "Remove"));
+    expect(removed.html).toContain("Not set up");
+    const { row } = await finished(visitor, await submit(visitor, template, "Go"));
+    expect(row).toMatchObject({ status: "failed", error: "not_configured" });
+
+    const address = `${inject("ollamaUrl")}/test`;
+    const saved = await admin.submit(admin.form(await admin.open(settings), "Save"), { address });
+    expect(saved.html).toContain("Saved. The next run uses it.");
+    const next = await finished(visitor, await submit(visitor, template, "Go"));
+    expect(next.row.status).toBe("done");
+  });
+
+  test("without Resend, runs finish and nothing is sent", async () => {
+    const { visitor } = await newUser();
+    await service.rpc("remove_integration", { p_id: "resend" }).throwOnError();
+    const { row, html } = await finished(visitor, await submit(visitor, SEED_TEMPLATE, "Go"));
+    expect(row.status).toBe("done");
+    expect(html).toContain("Email is turned off on this server");
+  });
+
+  test("the test button reports what happened", async () => {
+    const press = async (id: string, values = {}) =>
+      (await admin.submit(admin.form(await admin.open(`/admin/integrations/${id}`), "Test connection"), values)).html;
+    expect(await press("ollama", { model: "check" })).toContain("It works. check answered.");
+    const failure = await press("ollama", { model: "error" });
+    expect(failure).toContain("The service did not answer.");
+    expect(failure).not.toContain("secret provider detail");
+    expect(await press("resend")).toContain("A test email is on its way to admin@example.com.");
   });
 });
 

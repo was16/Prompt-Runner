@@ -10,7 +10,7 @@ const deck = {
 
 /**
  * Speaks just enough of the Ollama API to drive the whole app. The model name picks the behavior:
- * `valid`, `invalid`, `flaky` (invalid once), `error` or `slow`. GET /requests returns what it got.
+ * `valid`, `invalid`, `flaky` (invalid once), `error`, `slow` or `check` (the connection test). GET /requests returns what it got.
  */
 export async function startFakeOllama() {
   const requests: ChatBody[] = [];
@@ -32,7 +32,7 @@ export async function startFakeOllama() {
     const isRetry = body.messages.at(-1)?.content.includes("Your previous answer was rejected");
     const valid = body.model !== "invalid" && (body.model !== "flaky" || isRetry);
     reply(200, {
-      message: { role: "assistant", content: valid ? JSON.stringify(deck) : "not json" },
+      message: { role: "assistant", content: valid ? JSON.stringify(body.model === "check" ? { answer: "ready" } : deck) : "not json" },
       done_reason: "stop",
       prompt_eval_count: 100,
       eval_count: 10,

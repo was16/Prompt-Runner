@@ -25,6 +25,26 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"integrations": {
+                  Row: {
+                    "hint": string,"id": string,"secret_id": string,"sender": string | null,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "hint": string,"id": string,"secret_id": string,"sender"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "hint"?: string,"id"?: string,"secret_id"?: string,"sender"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "integrations_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "confirmed_at": string | null,"created_at": string,"email": string,"role": string,"user_id": string
@@ -119,6 +139,17 @@ isOneToOne: false
           Functions: {
             "create_prompt_template":
 { Args: { "p_created_by": string,"p_model": string,"p_name": string,"p_provider": string,"p_system_prompt": string }; Returns: string
+                           },
+"read_integration":
+{ Args: { "p_id": string }; Returns: {
+              "secret": string,"sender": string
+            }[]
+                           },
+"remove_integration":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
+"save_integration":
+{ Args: { "p_hint": string,"p_id": string,"p_secret": string,"p_sender": string,"p_updated_by": string }; Returns: undefined
                            },
 "save_prompt_version":
 { Args: { "p_created_by": string,"p_expected_version": number,"p_model": string,"p_provider": string,"p_system_prompt": string,"p_template_id": string }; Returns: number

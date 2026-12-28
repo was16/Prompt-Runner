@@ -30,6 +30,8 @@ export function createOllamaProvider({ baseUrl, fetch = globalThis.fetch }: Opti
           method: "POST",
           headers: { "Content-Type": "application/json" },
           signal,
+          // Only the address that an admin saved may be called.
+          redirect: "error",
           body: JSON.stringify({
             model,
             stream: false,

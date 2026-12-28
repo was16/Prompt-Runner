@@ -1,6 +1,5 @@
 import { beforeEach, expect, test, vi } from "vitest";
 
-import type { Env } from "@/config/env";
 import { createResendTransport, getEmailTransport, logTransport } from "@/server/email/transports";
 
 vi.mock("node:timers/promises", () => ({ setTimeout: async () => {} }));
@@ -76,7 +75,7 @@ test.each([
 
 test("without a key, nothing is sent and the log has no address or content", async () => {
   const log = vi.spyOn(console, "info").mockImplementation(() => {});
-  const transport = getEmailTransport({} as Env);
+  const transport = getEmailTransport(null);
   expect(transport).toBe(logTransport);
   await expect(transport.send(message)).resolves.toEqual({ status: "logged" });
   expect(request).not.toHaveBeenCalled();

@@ -1,6 +1,6 @@
 # P5a — Keys in the app
 
-**Status:** approved
+**Status:** approved and implemented
 **Depends on:** [P3 — Run a prompt](P3-run-a-prompt.md), [P4 — Deliverables](P4-deliverables.md)
 
 ## 1. Context

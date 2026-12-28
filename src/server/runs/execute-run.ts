@@ -1,6 +1,5 @@
 import "server-only";
 
-import { getEnv } from "@/config/env";
 import { LIMITS, RUN_TIMEOUT_MS } from "@/config/limits";
 import type { ProviderId } from "@/config/providers";
 import { createAdminClient } from "@/server/db/admin-client";
@@ -11,7 +10,7 @@ import { EmailError } from "@/server/email/types";
 import { estimateCost } from "@/server/llm/cost";
 import { LlmError } from "@/server/llm/errors";
 import { generateStructured } from "@/server/llm/generate-structured";
-import { getProvider } from "@/server/llm/registry";
+import { loadProvider } from "@/server/llm/load-provider";
 import type { LlmUsage } from "@/server/llm/types";
 import { createDeckFile, emailRun, type RunToDeliver } from "@/server/runs/deliver-run";
 import type { RunErrorCode } from "@/server/runs/run-errors";
@@ -39,7 +38,7 @@ export async function executeRun(runId: string): Promise<void> {
   try {
     const result = await generateStructured(
       // The database constraint on this column guarantees a known provider.
-      getProvider(provider as ProviderId, getEnv()),
+      await loadProvider(provider as ProviderId),
       {
         model,
         system,

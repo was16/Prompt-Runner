@@ -44,6 +44,12 @@ export async function createUser(label: string) {
   return { id: data.user.id, email };
 }
 
+/** The decrypted value, as the server reads it. */
+export async function readSecret(id: string) {
+  const { data } = await service.rpc("read_integration", { p_id: id }).maybeSingle().throwOnError();
+  return data;
+}
+
 export async function findProfile(email: string) {
   const { data, error } = await service.from("profiles").select().eq("email", email).maybeSingle();
   if (error) throw error;

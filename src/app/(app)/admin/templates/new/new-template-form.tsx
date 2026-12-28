@@ -12,7 +12,7 @@ import { PromptFields } from "../prompt-fields";
 
 const EMPTY = { name: "", systemPrompt: "", provider: "mock", model: "" };
 
-export function NewTemplateForm() {
+export function NewTemplateForm({ readyProviders }: { readyProviders: string[] }) {
   const [state, action] = useActionState(createTemplateAction, null);
   const values = state?.values ?? EMPTY;
   return (
@@ -24,7 +24,7 @@ export function NewTemplateForm() {
         maxLength={LIMITS.templateName}
         autoComplete="off"
       />
-      <PromptFields values={values} />
+      <PromptFields values={values} readyProviders={readyProviders} />
       <FormMessage result={state} />
       <SubmitButton>Create template</SubmitButton>
     </form>

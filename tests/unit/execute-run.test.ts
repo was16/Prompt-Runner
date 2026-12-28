@@ -16,8 +16,8 @@ const { state, generate, uploadDeck, deleteDeck, downloadBanner, send } = vi.hoi
   send: vi.fn(),
 }));
 
-vi.mock("@/config/env", () => ({ getEnv: () => ({}) }));
-vi.mock("@/server/llm/registry", () => ({ getProvider: () => ({ id: "openai", generate }) }));
+vi.mock("@/server/llm/load-provider", () => ({ loadProvider: async () => ({ id: "openai", generate }) }));
+vi.mock("@/server/integrations/read-integration", () => ({ readIntegration: async () => null }));
 vi.mock("@/server/deck/deck-file", async (original) => ({
   ...(await original<object>()),
   uploadDeck,

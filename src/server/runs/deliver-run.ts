@@ -1,6 +1,5 @@
 import "server-only";
 
-import { getEnv } from "@/config/env";
 import { BANNER_TIMEOUT_MS, UPLOAD_TIMEOUT_MS } from "@/config/limits";
 import { formatDate } from "@/lib/format-date";
 import { withTimeout } from "@/lib/with-timeout";
@@ -10,6 +9,7 @@ import { type Deck, deckToText } from "@/server/deck/deck";
 import { deckFileName, PPTX_MIME, uploadDeck } from "@/server/deck/deck-file";
 import { getEmailTransport } from "@/server/email/transports";
 import { EmailError } from "@/server/email/types";
+import { readIntegration } from "@/server/integrations/read-integration";
 import { downloadBanner } from "@/server/templates/banner-service";
 
 export type RunToDeliver = {
@@ -64,7 +64,7 @@ export async function emailRun(run: RunToDeliver, deck: Deck, file: Buffer) {
   };
 
   try {
-    const receipt = await getEmailTransport(getEnv()).send({
+    const receipt = await getEmailTransport(await readIntegration("resend")).send({
       to: run.ownerEmail,
       subject: `Your deck: ${deck.title}`,
       text: [

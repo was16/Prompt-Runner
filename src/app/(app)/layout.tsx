@@ -28,6 +28,9 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
               <Link href="/admin/integrations" className="underline-offset-4 hover:underline">
                 Integrations
               </Link>
+              <Link href="/admin/usage" className="underline-offset-4 hover:underline">
+                Usage
+              </Link>
             </nav>
           )}
           <span className="ml-auto text-muted-foreground">{user.email}</span>

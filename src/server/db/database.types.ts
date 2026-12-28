@@ -153,6 +153,16 @@ isOneToOne: false
                            },
 "save_prompt_version":
 { Args: { "p_created_by": string,"p_expected_version": number,"p_model": string,"p_provider": string,"p_system_prompt": string,"p_template_id": string }; Returns: number
+                           },
+"usage_by_month":
+{ Args: { "p_from": string,"p_to": string }; Returns: {
+              "cost": number,"failed_runs": number,"month": string,"runs": number,"tokens_in": number,"tokens_out": number,"unknown_cost_runs": number
+            }[]
+                           },
+"usage_by_template":
+{ Args: { "p_from": string,"p_to": string }; Returns: {
+              "cost": number,"failed_runs": number,"model": string,"provider": string,"runs": number,"template_id": string,"template_name": string,"tokens_in": number,"tokens_out": number,"unknown_cost_runs": number
+            }[]
                            }
           }
           Enums: {

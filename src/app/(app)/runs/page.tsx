@@ -3,14 +3,10 @@ import Link from "next/link";
 
 import { RunStatus } from "@/components/run-status";
 import { formatDate } from "@/lib/format-date";
+import { parsePage } from "@/lib/parse-page";
 import { listOwnRuns } from "@/server/runs/runs-service";
 
 export const metadata: Metadata = { title: "History" };
-
-const parsePage = (value: string | string[] | undefined) => {
-  const page = Number(value);
-  return Number.isInteger(page) && page >= 1 && page <= 10_000 ? page : 1;
-};
 
 export default async function HistoryPage({ searchParams }: PageProps<"/runs">) {
   const page = parsePage((await searchParams).page);

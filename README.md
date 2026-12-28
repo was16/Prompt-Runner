@@ -13,7 +13,7 @@ Built with Next.js, TypeScript and Supabase. It runs without any API key, thanks
 - **Real deliverables:** each run becomes text and an editable PowerPoint file, to download or receive by email.
 - **Version history:** every prompt change is a new version, and each run records the one it used.
 - **Keys in the app:** admins set provider and email keys on a page. They are stored encrypted and never shown again.
-- **Cost tracking:** each run stores its tokens and estimated cost.
+- **Cost tracking:** each run stores its tokens and estimated cost. Admins see them per run, template and month.
 - **Invite-only access:** no public sign-up, with access rules enforced by the database.
 
 ## Run it locally

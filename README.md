@@ -2,7 +2,9 @@
 
 An invite-only web app that runs curated LLM prompts and delivers the result as text and a PowerPoint deck.
 
-![A person types a project update, runs the template and gets the result with a PowerPoint download](docs/images/demo.gif)
+![A person types a project update, runs the template and gets the text and a PowerPoint deck with key figures, cards and a timeline](docs/images/demo.gif)
+
+*Recorded with the mock provider, which only rearranges the text that was typed. The last part shows the slides of the generated file.*
 
 Built with Next.js, TypeScript and Supabase. It runs without any API key, thanks to a built-in mock provider. All templates and data are fictional.
 
@@ -125,6 +127,7 @@ Automated tests run the real SDKs against simulated responses, so test each prov
 - **For free testing**, use `gemini-3.5-flash-lite`. A run normally takes one request, or two when the first answer has the wrong format.
 - **Google may use text sent through the free tier** to improve its products, so use only fictional text there.
 - **Limits vary by account and can change** (checked on 2026-12-28). Anthropic and OpenAI publish theirs. Google does not, so the Gemini numbers are [third-party readings](https://www.aifreeapi.com/en/posts/gemini-api-rate-limits-per-tier). [Google AI Studio](https://aistudio.google.com/rate-limit) shows the limits of your account.
+- **Check the result before you share it.** A model can leave a fact out or place it on the wrong slide, and small models do so more often.
 - Other models work too: type their name in the template. Their runs show no cost estimate.
 - **Ollama** must be reachable from the server. A model on your computer works with `npm run dev`, but not with a hosted app. The server calls whatever address an admin saves, so make only trusted people admins.
 
@@ -140,7 +143,7 @@ Prices were checked on 2026-12-28 on the official pages. Each installation pays 
 | Supabase Free | $0 a month | 1 GB of files. Projects are paused after one week without activity. |
 | Resend Free | $0 a month | 100 emails a day, 3,000 a month |
 
-**Tokens** for 100 runs a month, assuming 1,000 input and 1,500 output tokens per run. This is an estimate, not a measurement; long answers and reasoning models use more.
+**Tokens** for 100 runs a month, assuming 1,000 input and 1,500 output tokens per run. This is an estimate; long answers and reasoning models use more. For comparison, one real run with `gemini-3.5-flash-lite` and a detailed update of about 1,700 characters used 585 input and 1,037 output tokens.
 
 | Provider | Model | 100 runs |
 | --- | --- | --- |

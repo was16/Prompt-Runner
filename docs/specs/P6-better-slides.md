@@ -81,7 +81,7 @@ No migration. `runs.output_json` stores the new shape. Past runs keep the old on
 3. Update the `mock` provider and the seeded prompt.
 4. Write the tests; update the README, P0, P3 and P4.
 5. Build sample decks for a visual review: each layout with little and with maximum text, with and without a banner.
-6. Record a new GIF for the README. This moves to the closing step of the project.
+6. Record a new GIF for the README. Done in the closing step of the project.
 
 ## 5. Acceptance criteria
 

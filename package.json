@@ -15,7 +15,8 @@
     "env:local": "node scripts/ensure-local-env.mjs",
     "db:types": "supabase gen types typescript --schema public > src/server/db/database.types.ts",
     "admin:bootstrap": "node --env-file-if-exists=.env.local scripts/bootstrap-admin.ts",
-    "llm:check": "node --env-file-if-exists=.env.local scripts/llm-check.mjs"
+    "llm:check": "node --env-file-if-exists=.env.local scripts/llm-check.mjs",
+    "costs": "node scripts/costs.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

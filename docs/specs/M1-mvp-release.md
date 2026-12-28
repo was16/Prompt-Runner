@@ -21,9 +21,9 @@ The MVP features are finished. This story completes the README that the brief's 
 | Running costs | Hosting, email, and tokens per model for 100 runs a month, dated |
 | Host it yourself | An ordered guide, for Vercel or any server with Node.js |
 
-- **GIF:** recorded from the real app with the `mock` provider and fictional text. The recording tool is not a dependency.
+- **GIF:** recorded from the real app with the `mock` provider and fictional text. The recording tool is not a dependency. It was recorded again after [P6](P6-better-slides.md) and now ends with the slides of the generated file, drawn by a small viewer in the browser.
 - **Token costs:** `npm run costs` prints the table from `src/config/llm-pricing.ts`. A unit test fails when the README does not match it.
-- **Assumption:** 1,000 input and 1,500 output tokens per run. No provider has been called yet, so this is not a measurement, and the README says so.
+- **Assumption:** 1,000 input and 1,500 output tokens per run. No provider had been called at the time, so this is not a measurement. The README now also names the tokens of one real run.
 
 ## 3. Acceptance criteria
 

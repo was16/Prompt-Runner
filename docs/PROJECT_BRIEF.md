@@ -91,7 +91,7 @@ For each story:
 
 - `supabase start && npm run dev` runs the app with the `mock` provider and a seeded admin.
 - CI green: lint, typecheck, tests (provider adapters mocked, deck generation, access rules).
-- Deployed on Vercel with a demo login.
+- Deployed on Vercel with a demo login. **Postponed (2026-12-28):** there is no public demo for now; people host the app themselves. See the [M1 spec](specs/M1-mvp-release.md).
 - README with: GIF of a run producing a deck, features, supported providers, how to run locally, **monthly running cost table** (hosting, email, tokens per provider for ~100 runs, computed from the config price table and dated), **Architecture decisions** (provider layer, structured output, job runner choice, prompt versioning), license.
 
 ## 9. First step for the agent

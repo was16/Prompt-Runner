@@ -1,7 +1,7 @@
 import "server-only";
 
 import { BANNER_TIMEOUT_MS, UPLOAD_TIMEOUT_MS } from "@/config/limits";
-import { formatDate } from "@/lib/format-date";
+import { formatDay } from "@/lib/format-date";
 import { withTimeout } from "@/lib/with-timeout";
 import { createAdminClient } from "@/server/db/admin-client";
 import { buildPptx } from "@/server/deck/build-pptx";
@@ -24,7 +24,7 @@ export type RunToDeliver = {
 export async function createDeckFile(run: RunToDeliver, deck: Deck) {
   const content = await buildPptx(deck, {
     templateName: run.templateName,
-    date: formatDate(run.createdAt),
+    date: formatDay(run.createdAt),
     banner: await loadBanner(run),
   });
   const path = await withTimeout(uploadDeck(run.id, content), UPLOAD_TIMEOUT_MS);

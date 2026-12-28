@@ -76,7 +76,7 @@ vi.mock("@/server/db/admin-client", () => {
 });
 
 const usage = { inputTokens: 1_000_000, outputTokens: 0 };
-const deck = { title: "T", slides: [{ title: "S", bullets: ["B"], notes: "" }] };
+const deck = { title: "T", slides: [{ title: "S", layout: "bullets", items: [{ label: "", text: "B" }], notes: "" }] };
 const answer = { output_json: deck, output_text: "T\n\n1. S\n- B", tokens_in: 1_000_000, cost_estimate: 0.1 };
 
 let log: ReturnType<typeof vi.spyOn>;

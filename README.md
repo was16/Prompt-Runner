@@ -2,9 +2,18 @@
 
 An invite-only web app that runs curated LLM prompts and delivers the result as text and a PowerPoint deck.
 
-> **Status:** in development. The main features work: invitations, templates, runs, PowerPoint files and email delivery. A public demo comes next.
+![A person types a project update, runs the template and gets the result with a PowerPoint download](docs/images/demo.gif)
 
-Built with Next.js, TypeScript and Supabase. All templates and data are fictional.
+Built with Next.js, TypeScript and Supabase. It runs without any API key, thanks to a built-in mock provider. All templates and data are fictional.
+
+## Features
+
+- **Curated prompts:** admins write the prompt and choose the provider and model. Everyone else only types instructions.
+- **Several AI providers:** Anthropic, OpenAI, Google Gemini and self-hosted Ollama, behind one interface.
+- **Real deliverables:** each run becomes text and an editable PowerPoint file, to download or receive by email.
+- **Version history:** every prompt change is a new version, and each run records the one it used.
+- **Cost tracking:** each run stores its tokens and estimated cost.
+- **Invite-only access:** no public sign-up, with access rules enforced by the database.
 
 ## Run it locally
 
@@ -37,6 +46,7 @@ Open <http://localhost:3100> and sign in with a seeded account. The password for
 | `npm test` | Unit tests; no Docker needed |
 | `npm run test:integration` | Builds the app and tests it against local Supabase |
 | `npm run llm:check -- <provider> <model>` | Makes one real call to a provider; it may cost a few cents |
+| `npm run costs` | Prints the token cost table below from the price table |
 | `npx supabase db reset` | Reapplies migrations and seed |
 | `npm run db:types` | Regenerates the database types after a migration |
 
@@ -90,11 +100,48 @@ Add a key to `.env.local`, restart the app and choose the provider in the templa
 - **Free option:** Gemini has a free tier for some models, such as `gemini-helium`. Google may use text sent through the free tier to improve its products, so use only fictional text there.
 - **Ollama** must be reachable from the server. A model on your computer works with `npm run dev`, but not with a hosted app.
 
-Prices for the cost estimate are in `src/config/llm-pricing.ts`, with the date they were checked.
+## Running costs
 
-Specs are in [docs/specs](docs/specs).
+Prices were checked on 2026-12-28 on the official pages. Each installation pays its own bills.
 
-## Deployment checklist
+**Hosting and email** can stay on free plans for a small team:
+
+| Service | Free plan | Limit to know about |
+| --- | --- | --- |
+| Vercel Hobby | $0 a month | Functions stop after 300 seconds. The plan is for personal projects, so read its terms before using it at work. |
+| Supabase Free | $0 a month | 1 GB of files. Projects are paused after one week without activity. |
+| Resend Free | $0 a month | 100 emails a day, 3,000 a month |
+
+**Tokens** for 100 runs a month, assuming 1,000 input and 1,500 output tokens per run. This is an estimate, not a measurement; long answers and reasoning models use more.
+
+| Provider | Model | 100 runs |
+| --- | --- | --- |
+| anthropic | `claude-sonnet-5-6` | $1.70 |
+| anthropic | `claude-haiku-5-5` | $0.08 |
+| openai | `gpt-6.2-sol` | $1.70 |
+| openai | `gpt-6-luna` | $0.08 |
+| gemini | `gemini-helium` | $1.27 |
+| gemini | `gemini-4-hydrogen` | $1.27 |
+| ollama, mock | Any | $0.00 |
+
+The prices are in `src/config/llm-pricing.ts`, and a test keeps this table in step with them.
+
+## Architecture decisions
+
+| Decision | Why | Trade-off |
+| --- | --- | --- |
+| **One `LlmProvider` interface**, with one adapter per vendor ([spec](docs/specs/P3-run-a-prompt.md#providers)) | Changing provider is a setting, not a code change. ESLint blocks vendor SDKs elsewhere. | Features that only one vendor offers are not used |
+| **Structured output, checked with Zod** ([spec](docs/specs/P3-run-a-prompt.md#structured-output)) | The slides need a known shape. An invalid answer is retried once with the errors, then fails clearly. | A retry costs extra tokens and time |
+| **Runs execute in Next.js `after()`** ([spec](docs/specs/P3-run-a-prompt.md#job-runner)) | No queue to operate, and it works the same locally and hosted | If the server stops mid-run, the person has to submit again |
+| **Immutable prompt versions** ([spec](docs/specs/P2-template-admin.md)) | Any past result can be traced to the exact prompt. The database refuses edits. | Old versions stay forever |
+| **Access rules in the database** ([spec](docs/specs/P1-invite-only-access.md)) | Row level security decides what each session can read, so a forgotten check in a page does not expose the runs of others. Browsers never write directly. | Rules live in SQL migrations and need their own tests |
+| **`Done` means delivered** ([spec](docs/specs/P4-deliverables.md)) | A run that could not send its file or email shows as failed, and keeps the text | A problem with email makes a good answer look failed |
+
+All specs are in [docs/specs](docs/specs).
+
+## Host it yourself
+
+You need a Supabase project and a place to run the app: Vercel, or any server with Node.js 24. The local stack from `npx supabase start` uses public default keys, so do not expose it to the internet.
 
 1. Create a Supabase project and apply the schema: `npx supabase link`, then `npx supabase db push`. **Never apply `supabase/seed.sql`**: its passwords are public.
 2. In the Supabase Auth settings:
@@ -103,16 +150,19 @@ Specs are in [docs/specs](docs/specs).
    - Set the minimum password length to 10 and the email link expiry to 86400 seconds.
    - Configure Resend as the SMTP server.
    - Copy the invite and recovery templates from `supabase/templates/`.
-3. Set the variables from `.env.example` in the hosting provider. Leave out the AI providers you do not use, and set a spending limit in the console of the ones you do.
+3. Set the variables from `.env.example` where the app will run. Leave out the AI providers you do not use, and set a spending limit in the console of the ones you do.
 4. Invite the first admin: `npm run admin:bootstrap -- you@example.com`, with the hosted `SUPABASE_URL` and `SUPABASE_SECRET_KEY` set in your shell. The script prints the project address it is using.
-5. Confirm that sign-up is closed. This request must fail with `signup_disabled`:
+5. Start the app:
+   - **Vercel:** import the repository and deploy.
+   - **Your own server:** `npm ci`, `npm run build`, then `npm start`. Put it behind HTTPS: browsers do not keep the session cookie on a plain HTTP address.
+6. Confirm that sign-up is closed. This request must fail with `signup_disabled`:
 
    ```bash
    curl -X POST "$SUPABASE_URL/auth/v1/signup" -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
      -H "Content-Type: application/json" -d '{"email":"stranger@example.com","password":"not-a-real-account"}'
    ```
 
-**Without your own domain**, Resend only delivers to the address of your Resend account. Use that address for the first admin, and create demo users with a password in the Supabase dashboard instead of inviting them.
+**Without your own domain**, Resend only delivers to the address of your Resend account. Use that address for the first admin, and create other users with a password in the Supabase dashboard instead of inviting them.
 
 ## License
 

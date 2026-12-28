@@ -26,9 +26,11 @@
     "cn": "^0.5.2",
     "next": "16.5.3",
     "openai": "^7.82.1",
+    "pptxgenjs": "^4.0.1",
     "radix-ui": "^1.10.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "resend": "^6.51.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -38,6 +40,7 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "jszip": "^3.10.2",
     "supabase": "^3.8.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
@@ -47,5 +50,10 @@
   "type": "module",
   "engines": {
     "node": ">=24"
+  },
+  "overrides": {
+    "pptxgenjs": {
+      "image-size": "^2.4.0"
+    }
   }
 }

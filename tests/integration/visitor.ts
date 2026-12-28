@@ -39,6 +39,16 @@ export class Visitor {
     return { path: page.path, fields };
   }
 
+  /** Returns the redirect itself: it can point to another server, which must not get our cookies. */
+  async redirectFrom(path: string): Promise<{ status: number; location: string | null }> {
+    const cookie = [...this.cookies].map(([name, value]) => `${name}=${value}`).join("; ");
+    const response = await fetch(new URL(path, this.appUrl), {
+      headers: { cookie },
+      redirect: "manual",
+    });
+    return { status: response.status, location: response.headers.get("location") };
+  }
+
   async submit(form: Form, values: Record<string, string | File> = {}): Promise<Page> {
     const body = new FormData();
     for (const [name, value] of form.fields) if (!(name in values)) body.append(name, value);

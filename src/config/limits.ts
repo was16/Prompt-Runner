@@ -15,5 +15,11 @@ export const LIMITS = {
  */
 export const RUN_TIMEOUT_MS = 240_000;
 
+/** What delivering a finished answer may add. Together with the run, it must stay below 300 seconds. */
+export const BANNER_TIMEOUT_MS = 5_000;
+export const UPLOAD_TIMEOUT_MS = 15_000;
+/** Per attempt; an email is tried twice. */
+export const EMAIL_TIMEOUT_MS = 9_000;
+
 /** A run still unfinished after this long was cut off by a server stop. */
 export const RUN_EXPIRES_AFTER_MS = 6 * 60_000;

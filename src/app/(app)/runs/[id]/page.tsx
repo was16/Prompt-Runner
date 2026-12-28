@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { FormMessage } from "@/components/form-message";
 import { RunStatus } from "@/components/run-status";
+import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format-date";
 import { getRun } from "@/server/runs/runs-service";
 
@@ -39,7 +40,21 @@ export default async function RunPage({ params }: PageProps<"/runs/[id]">) {
         </>
       )}
       {run.errorMessage && <FormMessage result={{ ok: false, message: run.errorMessage }} />}
-      {run.outputText && (
+      {!run.active && run.pptxPath && (
+        // A plain link: the router would prefetch it and follow the redirect to the file.
+        <Button asChild>
+          <a href={`/runs/${run.id}/deck`}>Download PowerPoint</a>
+        </Button>
+      )}
+      {!run.active && run.delivery?.status === "sent" && (
+        <p className="text-sm text-muted-foreground wrap-anywhere">Sent to {run.delivery.email}.</p>
+      )}
+      {!run.active && run.delivery?.status === "logged" && (
+        <p className="text-sm text-muted-foreground">
+          Email is turned off on this server, so nothing was sent.
+        </p>
+      )}
+      {!run.active && run.outputText && (
         <section aria-labelledby="result-heading" className="space-y-2">
           <h2 id="result-heading" className="font-medium">
             Result

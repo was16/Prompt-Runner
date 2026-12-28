@@ -1,8 +1,19 @@
 import { randomUUID } from "node:crypto";
 
+import JSZip from "jszip";
 import { afterAll, beforeAll, describe, expect, inject, test } from "vitest";
 
-import { createUser, deleteUsers, PASSWORD, SEED_PASSWORD, service } from "./supabase";
+import type { SentEmail } from "./fake-resend";
+import {
+  anonymousClient,
+  clientFor,
+  createUser,
+  deleteUsers,
+  PASSWORD,
+  SEED_PASSWORD,
+  service,
+} from "./supabase";
+import { PNG } from "../images";
 import { type Page, Visitor } from "./visitor";
 
 const SEED_TEMPLATE = "00000000-0000-4000-8000-000000000010";
@@ -10,14 +21,15 @@ const SETUP_MESSAGE = "This template is not set up correctly.";
 
 const emails: string[] = [];
 const templates: string[] = [];
+const files: string[] = [];
 
 /** A fresh user per test: each person can only have one active run. */
-async function newUser() {
-  const { id, email } = await createUser("runner");
+async function newUser(label = "runner") {
+  const { id, email } = await createUser(label);
   emails.push(email);
   const visitor = new Visitor();
   await visitor.signIn(email, PASSWORD);
-  return { id, visitor };
+  return { id, email, visitor };
 }
 
 async function newTemplate(provider: string, model: string) {
@@ -51,6 +63,7 @@ async function finished(visitor: Visitor, page: Page) {
   for (;;) {
     const row = await runRow(page);
     if (row.status === "done" || row.status === "failed") {
+      if (row.pptx_path) files.push(row.pptx_path);
       return { row, html: (await visitor.open(page.path)).html };
     }
     if (Date.now() > deadline) throw new Error(`The run is still ${row.status}`);
@@ -84,6 +97,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  if (files.length > 0) await service.storage.from("decks").remove(files);
   await deleteUsers(...emails);
   // Versions cannot be deleted, so the templates stay behind, inactive.
   if (templates.length > 0) {
@@ -215,6 +229,98 @@ describe("failures are readable", () => {
     expect((await visitor.open(`/runs/${data.id}`)).html).toContain("The run was interrupted.");
     const page = await submit(visitor, SEED_TEMPLATE, "Again");
     expect((await finished(visitor, page)).row.status).toBe("done");
+  });
+});
+
+describe("deliverables", () => {
+  const emailsTo = async (address: string) => {
+    const sent: SentEmail[] = await fetch(inject("resendUrl")).then((response) => response.json());
+    return sent.filter((email) => email.to === address);
+  };
+  const slideCount = async (content: ArrayBuffer | Buffer) =>
+    Object.keys((await JSZip.loadAsync(content)).files).filter((name) =>
+      /^ppt\/slides\/slide\d+\.xml$/.test(name),
+    ).length;
+
+  test("the owner downloads the file and gets it once by email", async () => {
+    const { visitor, email } = await newUser();
+    const page = await submit(visitor, SEED_TEMPLATE, "Design is done.");
+    const { row, html } = await finished(visitor, page);
+    expect(row.status).toBe("done");
+    expect(html).toContain("Download PowerPoint");
+    expect(html.replaceAll("<!-- -->", "")).toContain(`Sent to ${email}.`);
+
+    const { location } = await visitor.redirectFrom(`${page.path}/deck`);
+    const download = await fetch(location!);
+    expect(download.status).toBe(200);
+    expect(download.headers.get("content-disposition")).toMatch(/attachment; *filename=.*\.pptx/);
+    const content = Buffer.from(await download.arrayBuffer());
+    expect(await slideCount(content)).toBe(6);
+
+    const sent = await emailsTo(email);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].text).toContain(row.output_text);
+    expect(Buffer.from(sent[0].attachments[0].content, "base64").equals(content)).toBe(true);
+  });
+
+  test("the template's banner is on the cover", async () => {
+    const { visitor } = await newUser();
+    const template = await newTemplate("mock", "mock-deck");
+    const banner = `${template}/banner.png`;
+    const { error } = await service.storage.from("banners").upload(banner, PNG, { contentType: "image/png" });
+    expect(error).toBeNull();
+    await service.from("prompt_templates").update({ banner_path: banner }).eq("id", template).throwOnError();
+
+    const { row } = await finished(visitor, await submit(visitor, template, "Go"));
+    await service.from("prompt_templates").update({ banner_path: null }).eq("id", template).throwOnError();
+    await service.storage.from("banners").remove([banner]);
+
+    const { data: file } = await service.storage.from("decks").download(row.pptx_path!);
+    const zip = await JSZip.loadAsync(await file!.arrayBuffer());
+    expect(await zip.file("ppt/slides/slide1.xml")!.async("string")).toContain("<p:pic>");
+    const [picture] = zip.file(/^ppt\/media\/.+/);
+    expect(await picture.async("uint8array")).toEqual(PNG);
+  });
+
+  test("a refused email is shown as a failure, with the text and the file", async () => {
+    const { visitor, email } = await newUser("refused");
+    const page = await submit(visitor, SEED_TEMPLATE, "Design is done.");
+    const { row, html } = await finished(visitor, page);
+    expect(row).toMatchObject({ status: "failed", error: "email_failed" });
+    expect(html).toContain("The email could not be sent.");
+    expect(html).toContain("4. Next steps");
+    expect(html).toContain("Download PowerPoint");
+    expect(html).not.toContain("Sent to");
+    expect(html).not.toContain("secret provider detail");
+    expect(await emailsTo(email)).toEqual([]);
+    expect((await visitor.open("/runs")).html).toContain("Failed");
+  });
+
+  test("nobody else reaches the file or the delivery", async () => {
+    const [owner, other] = await Promise.all([newUser(), newUser()]);
+    const page = await submit(owner.visitor, SEED_TEMPLATE, "Private");
+    const { row } = await finished(owner.visitor, page);
+
+    expect(await other.visitor.redirectFrom(`${page.path}/deck`)).toEqual({ status: 404, location: null });
+    expect((await new Visitor().redirectFrom(`${page.path}/deck`)).location).toContain("/login");
+    expect((await admin.redirectFrom(`${page.path}/deck`)).location).toContain("/decks/");
+
+    const count = async (client: Awaited<ReturnType<typeof clientFor>>) =>
+      (await client.from("deliveries").select().eq("run_id", row.id)).data?.length ?? 0;
+    const ownerClient = await clientFor(owner.email, PASSWORD);
+    expect(await count(ownerClient)).toBe(1);
+    expect(await count(await clientFor(other.email, PASSWORD))).toBe(0);
+    expect(await count(anonymousClient())).toBe(0);
+    expect((await ownerClient.from("deliveries").update({ status: "failed" }).eq("run_id", row.id)).error).not.toBeNull();
+    // Not even the owner gets past the page: the bucket has no policies.
+    expect((await ownerClient.storage.from("decks").download(row.pptx_path!)).error).not.toBeNull();
+  });
+
+  test("a run without a file has no download", async () => {
+    const { id, visitor } = await newUser();
+    const { data } = await service.from("runs").insert(await pastRun(id)).select("id").single().throwOnError();
+    expect((await visitor.open(`/runs/${data.id}`)).html).not.toContain("Download PowerPoint");
+    expect((await visitor.redirectFrom(`/runs/${data.id}/deck`)).status).toBe(404);
   });
 });
 

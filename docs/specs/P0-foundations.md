@@ -53,7 +53,7 @@ Folders appear when a story needs them. The tag shows which one.
 │       │   ├── cost.ts                 usage × price table
 │       │   └── providers/              anthropic, openai, gemini, ollama, mock
 │       ├── runs/                   P3  create, execute, list, get
-│       ├── deck/                   P3  Zod deck schema, deck → text; P4 deck → pptx
+│       ├── deck/                   P3  Zod deck schema, deck → text; P4 deck → pptx, file storage
 │       └── email/                  P4  log and Resend transports
 └── tests/
     ├── unit/                           no network, no Docker
@@ -62,7 +62,7 @@ Folders appear when a story needs them. The tag shows which one.
 
 Two boundaries are enforced by tooling:
 
-- **Vendor SDKs:** an ESLint `no-restricted-imports` rule rejects them outside `src/server/llm/providers/`.
+- **Vendor SDKs:** an ESLint `no-restricted-imports` rule rejects LLM SDKs outside `src/server/llm/providers/`, and the `resend` SDK outside `src/server/email/`.
 - **Server code:** modules in `src/server/` that touch data or secrets import `server-only`, so using one in a client component fails the build. The client that bypasses RLS cannot be imported outside `src/server/`.
 
 ## 2. The `LlmProvider` interface
@@ -162,5 +162,7 @@ These go beyond what the brief's stack table names explicitly. All are approved:
 | `@supabase/supabase-js`, `@supabase/ssr` | P1 | Supabase client and cookie sessions |
 | shadcn/ui support packages (`radix-ui`, `class-variance-authority`, `cn`) | P1 | Required by the generated components |
 | `@anthropic-ai/sdk`, `openai`, `@google/genai` | P3 | One per adapter; Ollama uses `fetch` |
+| `resend` | P4 | Sends the results by email |
+| `jszip` (development) | P4 | Tests open the generated files |
 
 The job runner is `after()` from Next.js; the reasons are in the [P3 spec](P3-run-a-prompt.md#job-runner).

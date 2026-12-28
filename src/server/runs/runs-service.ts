@@ -8,6 +8,7 @@ import { normalizeText } from "@/lib/text";
 import { requireUser } from "@/server/auth/current-user";
 import { createAdminClient } from "@/server/db/admin-client";
 import { createSessionClient } from "@/server/db/session-client";
+import { deckFileName, signDeckUrl } from "@/server/deck/deck-file";
 import { runErrorMessage } from "@/server/runs/run-errors";
 import { getRunnableTemplate } from "@/server/templates/templates-service";
 
@@ -97,9 +98,20 @@ export async function getRun(id: string) {
     status: run.status,
     active: isActive(run),
     outputText: run.output_text,
+    pptxPath: run.pptx_path,
+    delivery: run.delivery && { status: run.delivery.status, email: run.delivery.to_email },
     errorMessage: run.status === "failed" ? runErrorMessage(run.error) : null,
     createdAt: run.created_at,
   };
+}
+
+/** A short-lived link to the PowerPoint file, for the owner and admins. */
+export async function getDeckUrl(id: string): Promise<string | null> {
+  const run = await getRun(id);
+  if (!run || run.active || !run.pptxPath) return null;
+  // The first line of the text is the deck's title.
+  const title = run.outputText?.split("\n", 1)[0] ?? "";
+  return signDeckUrl(run.pptxPath, deckFileName(title));
 }
 
 /** Only the person's own runs, also for admins. */
@@ -134,7 +146,9 @@ async function readRun(id: string) {
   const supabase = await createSessionClient();
   const { data, error } = await supabase
     .from("runs")
-    .select("id, user_id, template_name, input, status, output_text, error, created_at")
+    .select(
+      "id, user_id, template_name, input, status, output_text, pptx_path, error, created_at, delivery:deliveries(status, to_email)",
+    )
     .eq("id", id)
     .maybeSingle();
   if (error) throw new Error(`Could not load the run: ${error.message}`);

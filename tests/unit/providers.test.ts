@@ -214,14 +214,8 @@ describe.each(Object.entries(adapters))("%s", (id, adapter) => {
 });
 
 test("providers without configuration fail instead of falling back to the mock", () => {
-  const none = {
-    ANTHROPIC_API_KEY: undefined,
-    OPENAI_API_KEY: undefined,
-    GEMINI_API_KEY: undefined,
-    OLLAMA_BASE_URL: undefined,
-  };
   for (const id of ["anthropic", "openai", "gemini", "ollama"] as const) {
-    expect(() => getProvider(id, none)).toThrow(expect.objectContaining({ code: "not_configured" }));
+    expect(() => getProvider(id)).toThrow(expect.objectContaining({ code: "not_configured" }));
   }
-  expect(getProvider("mock", none).id).toBe("mock");
+  expect(getProvider("mock").id).toBe("mock");
 });

@@ -1,0 +1,45 @@
+import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+
+import type { TestProject } from "vitest/node";
+
+const PORT = 3199;
+
+declare module "vitest" {
+  export interface ProvidedContext {
+    appUrl: string;
+  }
+}
+
+/** Serves the production build for the page tests. `npm run test:integration` builds it first. */
+export default async function setup(project: TestProject) {
+  if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+  const { hostname } = new URL(process.env.SUPABASE_URL ?? "http://missing");
+  if (!["127.0.0.1", "localhost"].includes(hostname)) {
+    throw new Error("Integration tests create and delete users: they only run on local Supabase.");
+  }
+
+  const appUrl = `http://localhost:${PORT}`;
+  const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", `${PORT}`], {
+    stdio: ["ignore", "ignore", "inherit"],
+  });
+  let exited = false;
+  server.once("exit", () => (exited = true));
+
+  const deadline = Date.now() + 30_000;
+  while (!(await fetch(`${appUrl}/login`).then((r) => r.ok, () => false))) {
+    if (exited || Date.now() > deadline) {
+      server.kill();
+      throw new Error("The app did not start. Is the build up to date and local Supabase running?");
+    }
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  // Something else on this port would answer while our own server exits.
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  if (exited) throw new Error(`Port ${PORT} is already in use.`);
+
+  project.provide("appUrl", appUrl);
+  return () => {
+    server.kill();
+  };
+}

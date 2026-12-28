@@ -4,17 +4,16 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { Resend } from "resend";
 
-import type { Env } from "@/config/env";
 import { EMAIL_TIMEOUT_MS } from "@/config/limits";
 import { EmailError, type EmailTransport } from "@/server/email/types";
+import type { IntegrationSecret } from "@/server/integrations/read-integration";
 
 const RETRY_DELAY_MS = 1_000;
 const QUOTA_ERRORS = ["daily_quota_exceeded", "monthly_quota_exceeded"];
 
-export function getEmailTransport(env: Env): EmailTransport {
-  return env.RESEND_API_KEY && env.EMAIL_FROM
-    ? createResendTransport(env.RESEND_API_KEY, env.EMAIL_FROM)
-    : logTransport;
+/** `resend` holds the saved settings, or null when an admin has not set up email. */
+export function getEmailTransport(resend: IntegrationSecret | null): EmailTransport {
+  return resend?.sender ? createResendTransport(resend.secret, resend.sender) : logTransport;
 }
 
 /** For local development and the public demo. No address or content: hosted logs are kept. */
@@ -23,7 +22,7 @@ export const logTransport: EmailTransport = {
     console.info("Email is turned off; not sent:", {
       key: idempotencyKey,
       textLength: text.length,
-      attachmentBytes: attachment.content.length,
+      attachmentBytes: attachment?.content.length,
     });
     return { status: "logged" };
   },
@@ -35,7 +34,7 @@ export function createResendTransport(apiKey: string, from: string): EmailTransp
     async send({ to, subject, text, attachment, idempotencyKey }) {
       for (let attempt = 1; ; attempt += 1) {
         const { data, error } = await resend.emails.send(
-          { from, to, subject, text, attachments: [attachment] },
+          { from, to, subject, text, attachments: attachment && [attachment] },
           { idempotencyKey, signal: AbortSignal.timeout(EMAIL_TIMEOUT_MS) },
         );
         if (!error) return { status: "sent", messageId: data.id };

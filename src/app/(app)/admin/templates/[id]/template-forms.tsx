@@ -17,15 +17,20 @@ import {
 } from "../actions";
 import { PromptFields } from "../prompt-fields";
 
-type PromptFormProps = { templateId: string; version: number; current: PromptValues };
+type PromptFormProps = {
+  templateId: string;
+  version: number;
+  readyProviders: string[];
+  current: PromptValues;
+};
 
-export function PromptForm({ templateId, version, current }: PromptFormProps) {
+export function PromptForm({ templateId, version, readyProviders, current }: PromptFormProps) {
   const [state, action] = useActionState(savePromptAction, null);
   return (
     <form action={action} className="space-y-4">
       <input type="hidden" name="template_id" value={templateId} />
       <input type="hidden" name="expected_version" value={version} />
-      <PromptFields values={state?.values ?? current} />
+      <PromptFields values={state?.values ?? current} readyProviders={readyProviders} />
       <FormMessage result={state} />
       <SubmitButton>Save prompt</SubmitButton>
     </form>

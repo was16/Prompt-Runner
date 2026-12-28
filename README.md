@@ -12,6 +12,7 @@ Built with Next.js, TypeScript and Supabase. It runs without any API key, thanks
 - **Several AI providers:** Anthropic, OpenAI, Google Gemini and self-hosted Ollama, behind one interface.
 - **Real deliverables:** each run becomes text and an editable PowerPoint file, to download or receive by email.
 - **Version history:** every prompt change is a new version, and each run records the one it used.
+- **Keys in the app:** admins set provider and email keys on a page. They are stored encrypted and never shown again.
 - **Cost tracking:** each run stores its tokens and estimated cost.
 - **Invite-only access:** no public sign-up, with access rules enforced by the database.
 
@@ -34,7 +35,7 @@ Open <http://localhost:3100> and sign in with a seeded account. The password for
 
 - `npm run dev` creates `.env.local` from the local Supabase stack the first time.
 - Invitation and password emails are not really sent. Read them at <http://localhost:54424>.
-- Runs send no email until you set a Resend key. The server log notes each email it skipped.
+- Runs send no email until an admin sets up Resend in the app. The server log notes each email it skipped.
 - The app and Supabase use non-default ports, so they can run beside other local projects.
 
 ## Commands
@@ -45,7 +46,6 @@ Open <http://localhost:3100> and sign in with a seeded account. The password for
 | `npm run lint`, `npm run typecheck` | Static checks |
 | `npm test` | Unit tests; no Docker needed |
 | `npm run test:integration` | Builds the app and tests it against local Supabase |
-| `npm run llm:check -- <provider> <model>` | Makes one real call to a provider; it may cost a few cents |
 | `npm run costs` | Prints the token cost table below from the price table |
 | `npx supabase db reset` | Reapplies migrations and seed |
 | `npm run db:types` | Regenerates the database types after a migration |
@@ -79,26 +79,33 @@ If the server stops mid-run, the run is marked as interrupted after 6 minutes an
 
 ## Email
 
-Set `RESEND_API_KEY` and `EMAIL_FROM` to email each result through [Resend](https://resend.com). Without a key, runs still finish and the file can be downloaded. Sending has not been checked with a real key yet; automated tests use a simulated Resend server.
+To email each result through [Resend](https://resend.com), open **Integrations** as an admin and enter a key and a sender address. Without them, runs still finish and the file can be downloaded. Sending has not been checked with a real key yet; automated tests use a simulated Resend server.
 
 - **Without a verified domain**, Resend delivers only to the address of your Resend account. Runs by anyone else then end as failed.
-- **On a public demo, leave the key empty.** Demo accounts have invented addresses, and bounced emails harm the sender's reputation.
+- **For accounts with invented addresses, do not set up Resend.** Their emails bounce, which harms the sender's reputation.
 - Resend's free plan allows 100 emails per day, shared with the invitation emails (checked on 2026-12-28).
 
 ## AI providers
 
-| Provider | Setting | Checked with a real call |
+| Provider | What to enter | Checked with a real call |
 | --- | --- | --- |
-| Mock | None, always available | Not applicable |
-| Anthropic | `ANTHROPIC_API_KEY` | Not yet |
-| OpenAI | `OPENAI_API_KEY` | Not yet |
-| Google Gemini | `GEMINI_API_KEY` | Not yet |
-| Ollama | `OLLAMA_BASE_URL` | Not yet |
+| Mock | Nothing, always available | Not applicable |
+| Anthropic | API key | Not yet |
+| OpenAI | API key | Not yet |
+| Google Gemini | API key | Not yet |
+| Ollama | Server address | Not yet |
 
-Add a key to `.env.local`, restart the app and choose the provider in the template form. Automated tests run the real SDKs against simulated responses, so check a provider with `npm run llm:check` before relying on it.
+1. Sign in as an admin and open **Integrations**.
+2. Save the key, or the address of your Ollama server.
+3. Press **Test connection**. It makes one small real call.
+4. Choose the provider in a template. The next run uses it, without a restart.
+
+Automated tests run the real SDKs against simulated responses, so test each provider you plan to use.
+
+**How keys are protected.** [Supabase Vault](https://supabase.com/docs/guides/database/vault) encrypts them, with an encryption key kept outside the database. Browsers can never read them, and the page shows only the last four characters. Whoever holds `SUPABASE_SECRET_KEY` can still read them, so guard that variable. After moving to a new Supabase project, enter the keys again.
 
 - **Free option:** Gemini has a free tier for some models, such as `gemini-helium`. Google may use text sent through the free tier to improve its products, so use only fictional text there.
-- **Ollama** must be reachable from the server. A model on your computer works with `npm run dev`, but not with a hosted app.
+- **Ollama** must be reachable from the server. A model on your computer works with `npm run dev`, but not with a hosted app. The server calls whatever address an admin saves, so make only trusted people admins.
 
 ## Running costs
 
@@ -133,6 +140,7 @@ The prices are in `src/config/llm-pricing.ts`, and a test keeps this table in st
 | **One `LlmProvider` interface**, with one adapter per vendor ([spec](docs/specs/P3-run-a-prompt.md#providers)) | Changing provider is a setting, not a code change. ESLint blocks vendor SDKs elsewhere. | Features that only one vendor offers are not used |
 | **Structured output, checked with Zod** ([spec](docs/specs/P3-run-a-prompt.md#structured-output)) | The slides need a known shape. An invalid answer is retried once with the errors, then fails clearly. | A retry costs extra tokens and time |
 | **Runs execute in Next.js `after()`** ([spec](docs/specs/P3-run-a-prompt.md#job-runner)) | No queue to operate, and it works the same locally and hosted | If the server stops mid-run, the person has to submit again |
+| **Keys in Supabase Vault** ([spec](docs/specs/P5a-provider-keys.md)) | Admins change keys without touching the server, and a database dump does not reveal them | The server's Supabase secret key can read them |
 | **Immutable prompt versions** ([spec](docs/specs/P2-template-admin.md)) | Any past result can be traced to the exact prompt. The database refuses edits. | Old versions stay forever |
 | **Access rules in the database** ([spec](docs/specs/P1-invite-only-access.md)) | Row level security decides what each session can read, so a forgotten check in a page does not expose the runs of others. Browsers never write directly. | Rules live in SQL migrations and need their own tests |
 | **`Done` means delivered** ([spec](docs/specs/P4-deliverables.md)) | A run that could not send its file or email shows as failed, and keeps the text | A problem with email makes a good answer look failed |
@@ -150,12 +158,13 @@ You need a Supabase project and a place to run the app: Vercel, or any server wi
    - Set the minimum password length to 10 and the email link expiry to 86400 seconds.
    - Configure Resend as the SMTP server.
    - Copy the invite and recovery templates from `supabase/templates/`.
-3. Set the variables from `.env.example` where the app will run. Leave out the AI providers you do not use, and set a spending limit in the console of the ones you do.
+3. Set the variables from `.env.example` where the app will run.
 4. Invite the first admin: `npm run admin:bootstrap -- you@example.com`, with the hosted `SUPABASE_URL` and `SUPABASE_SECRET_KEY` set in your shell. The script prints the project address it is using.
 5. Start the app:
    - **Vercel:** import the repository and deploy.
    - **Your own server:** `npm ci`, `npm run build`, then `npm start`. Put it behind HTTPS: browsers do not keep the session cookie on a plain HTTP address.
-6. Confirm that sign-up is closed. This request must fail with `signup_disabled`:
+6. Sign in as the admin and add your keys under **Integrations**. Set a spending limit in the console of each AI provider: the app limits runs, not money.
+7. Confirm that sign-up is closed. This request must fail with `signup_disabled`:
 
    ```bash
    curl -X POST "$SUPABASE_URL/auth/v1/signup" -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \

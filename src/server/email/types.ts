@@ -2,7 +2,7 @@ export type EmailMessage = {
   to: string;
   subject: string;
   text: string;
-  attachment: { filename: string; contentType: string; content: Buffer };
+  attachment?: { filename: string; contentType: string; content: Buffer };
   /** The same key is never delivered twice, which makes a retry safe. */
   idempotencyKey: string;
 };

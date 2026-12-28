@@ -139,9 +139,13 @@ function replying(status: number, body: object) {
   );
 }
 
-const generate = (provider: LlmProvider, signal = new AbortController().signal) =>
+const generate = (
+  provider: LlmProvider,
+  signal = new AbortController().signal,
+  model = "some-model",
+) =>
   provider.generate({
-    model: "some-model",
+    model,
     system: "SYSTEM",
     user: "USER",
     output: { name: "deck", schema: outputSchema },
@@ -153,6 +157,25 @@ async function sentBody(fetchMock: ReturnType<typeof replying>) {
   const [input, init] = fetchMock.mock.calls[0];
   return new Request(input, init).json();
 }
+
+test.each([
+  ["gemini-helium", "low"],
+  ["gemini-3.5-flash-lite", undefined],
+  ["gemma-4", undefined],
+])("Gemini keeps thinking short: %s", async (model, level) => {
+  const fetchMock = replying(200, gemini());
+  await generate(createGeminiProvider({ apiKey: "test-key", fetch: fetchMock }), undefined, model);
+  expect((await sentBody(fetchMock)).generation_config.thinking_level).toBe(level);
+});
+
+test("Gemini reports a usage limit instead of waiting as long as Google asks", async () => {
+  const fetchMock = vi.fn<typeof fetch>(
+    async () => new Response("{}", { status: 429, headers: { "retry-after": "60" } }),
+  );
+  const provider = createGeminiProvider({ apiKey: "test-key", fetch: fetchMock });
+  await expect(generate(provider)).rejects.toMatchObject({ code: "rate_limited", status: 429 });
+  expect(fetchMock).toHaveBeenCalledTimes(3);
+}, 10_000);
 
 describe.each(Object.entries(adapters))("%s", (id, adapter) => {
   test("sends the request and reads the answer", async () => {

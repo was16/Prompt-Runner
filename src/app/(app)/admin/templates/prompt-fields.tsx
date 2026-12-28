@@ -48,9 +48,9 @@ export function PromptFields({
         />
       </div>
       <datalist id="known-models">
-        {MODEL_PRICES.map(({ provider, model }) => (
+        {MODEL_PRICES.map(({ provider, model, freeTier }) => (
           <option key={model} value={model}>
-            {PROVIDERS.find(({ id }) => id === provider)?.label}
+            {`${PROVIDERS.find(({ id }) => id === provider)?.label}, ${freeTier ? "free tier" : "paid only"}`}
           </option>
         ))}
       </datalist>

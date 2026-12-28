@@ -92,7 +92,7 @@ To email each result through [Resend](https://resend.com), open **Integrations**
 | Mock | Nothing, always available | Not applicable |
 | Anthropic | API key | Not yet |
 | OpenAI | API key | Not yet |
-| Google Gemini | API key | Not yet |
+| Google Gemini | API key | Yes, with `gemini-3.5-flash-lite` on 2026-12-28 |
 | Ollama | Server address | Not yet |
 
 1. Sign in as an admin and open **Integrations**.
@@ -100,11 +100,32 @@ To email each result through [Resend](https://resend.com), open **Integrations**
 3. Press **Test connection**. It makes one small real call.
 4. Choose the provider in a template. The next run uses it, without a restart.
 
-Automated tests run the real SDKs against simulated responses, so test each provider you plan to use.
+Automated tests run the real SDKs against simulated responses, so test each provider marked "Not yet" before you rely on it.
 
 **How keys are protected.** [Supabase Vault](https://supabase.com/docs/guides/database/vault) encrypts them, with an encryption key kept outside the database. Browsers can never read them, and the page shows only the last four characters. Whoever holds `SUPABASE_SECRET_KEY` can still read them, so guard that variable. After moving to a new Supabase project, enter the keys again.
 
-- **Free option:** Gemini has a free tier for some models, such as `gemini-helium`. Google may use text sent through the free tier to improve its products, so use only fictional text there.
+### Free and paid models
+
+| Provider | Model | Free tier requests | First paid tier requests |
+| --- | --- | --- | --- |
+| anthropic | `claude-haiku-5-5` | Not available | 4,000 a minute |
+| anthropic | `claude-sonnet-5-6` | Not available | 4,000 a minute |
+| openai | `gpt-6-luna` | Not available | 5,000 a minute |
+| openai | `gpt-6.2-sol` | Not available | 5,000 a minute |
+| gemini | `gemini-3.5-flash-lite` | 15 a minute, 500 a day | 4,000 a minute, 150,000 a day |
+| gemini | `gemini-3.1-flash-lite` | 15 a minute, 500 a day | 4,000 a minute, 150,000 a day |
+| gemini | `gemini-3.8-flash` | 5 a minute, 20 a day | 1,000 a minute, 10,000 a day |
+| gemini | `gemini-3.6-flash` | 5 a minute, 20 a day | Not published |
+| gemini | `gemini-helium` | Not published | Not published |
+| gemini | `gemini-4-hydrogen` | Not published | Not published |
+| gemini | `gemini-4-neon` | Not available | Not published |
+| gemini | `gemini-4-carbon` | Not available | Not published |
+| ollama | Any, on your own computer | Unlimited | Not applicable |
+
+- **For free testing**, use `gemini-3.5-flash-lite`. A run normally takes one request, or two when the first answer has the wrong format.
+- **Google may use text sent through the free tier** to improve its products, so use only fictional text there.
+- **Limits vary by account and can change** (checked on 2026-12-28). Anthropic and OpenAI publish theirs. Google does not, so the Gemini numbers are [third-party readings](https://www.aifreeapi.com/en/posts/gemini-api-rate-limits-per-tier). [Google AI Studio](https://aistudio.google.com/rate-limit) shows the limits of your account.
+- Other models work too: type their name in the template. Their runs show no cost estimate.
 - **Ollama** must be reachable from the server. A model on your computer works with `npm run dev`, but not with a hosted app. The server calls whatever address an admin saves, so make only trusted people admins.
 
 ## Running costs
@@ -123,12 +144,18 @@ Prices were checked on 2026-12-28 on the official pages. Each installation pays 
 
 | Provider | Model | 100 runs |
 | --- | --- | --- |
-| anthropic | `claude-sonnet-5-6` | $1.70 |
 | anthropic | `claude-haiku-5-5` | $0.08 |
-| openai | `gpt-6.2-sol` | $1.70 |
+| anthropic | `claude-sonnet-5-6` | $1.70 |
 | openai | `gpt-6-luna` | $0.08 |
+| openai | `gpt-6.2-sol` | $1.70 |
+| gemini | `gemini-3.5-flash-lite` | $0.40 |
+| gemini | `gemini-3.1-flash-lite` | $0.25 |
+| gemini | `gemini-3.8-flash` | $1.27 |
+| gemini | `gemini-3.6-flash` | $1.27 |
 | gemini | `gemini-helium` | $1.27 |
 | gemini | `gemini-4-hydrogen` | $1.27 |
+| gemini | `gemini-4-neon` | $2.55 |
+| gemini | `gemini-4-carbon` | $3.40 |
 | ollama, mock | Any | $0.00 |
 
 The prices are in `src/config/llm-pricing.ts`, and a test keeps this table in step with them.

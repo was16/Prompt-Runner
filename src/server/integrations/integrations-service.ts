@@ -157,6 +157,8 @@ async function testProvider(
 ): Promise<ActionResult> {
   const model = z.string().trim().min(1).max(LIMITS.model).safeParse(rawModel);
   if (!model.success) return { ok: false, message: "Enter a model name." };
+  const startedAt = Date.now();
+  const seconds = () => ((Date.now() - startedAt) / 1000).toFixed(1);
   try {
     await generateStructured(
       getProvider(id, secret),
@@ -169,11 +171,13 @@ async function testProvider(
       },
       { name: "check", schema: z.object({ answer: z.string() }) },
     );
-    return { ok: true, message: `It works. ${model.data} answered.` };
+    return { ok: true, message: `It works. ${model.data} answered in ${seconds()} seconds.` };
   } catch (error) {
     const known = error instanceof LlmError ? error : undefined;
     console.error("Testing an integration failed", {
       id,
+      model: model.data,
+      seconds: seconds(),
       code: known?.code ?? "internal",
       status: known?.status,
     });
@@ -185,7 +189,7 @@ const PROVIDER_TEST_MESSAGES: Record<LlmErrorCode, string> = {
   not_configured: "Save the settings first.",
   auth: KEY_REFUSED,
   rate_limited: LIMIT_REACHED,
-  timeout: "The model took too long to answer. A local model can be slow the first time: try again.",
+  timeout: "The model took too long to answer. Try again, or choose a faster model. A local model can be slow the first time.",
   unavailable: NO_ANSWER,
   // Some providers also answer this way to a wrong key.
   bad_request: "The service refused the request. Check the model name and the key.",

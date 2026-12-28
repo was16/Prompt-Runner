@@ -122,7 +122,8 @@ describe("running a template", () => {
     expect(row.tokens_in).toBeGreaterThan(0);
     expect(row.tokens_out).toBeGreaterThan(0);
     expect(row.finished_at).not.toBeNull();
-    expect((row.output_json as { slides: unknown[] }).slides).toHaveLength(5);
+    const { slides } = row.output_json as { slides: { layout: string }[] };
+    expect(slides.map(({ layout }) => layout)).toEqual(["bullets", "numbers", "cards", "timeline", "bullets"]);
     expect(html).toContain("Testing starts Monday.");
     expect(html).toContain("4. Next steps");
     expect((await visitor.open("/runs")).html).toContain(page.path);

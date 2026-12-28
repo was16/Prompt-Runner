@@ -49,7 +49,7 @@ Every status change is conditional on the previous status. A run therefore execu
 
 ### Structured output
 
-Every run returns the same shape:
+Every run returns the same shape. [P6](P6-better-slides.md#structured-output) later replaced `bullets` with `layout` and `items`.
 
 ```ts
 { title: string, slides: [{ title: string, bullets: string[], notes: string }] }

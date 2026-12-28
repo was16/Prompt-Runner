@@ -35,6 +35,7 @@ A failed run still shows whatever was already produced, next to the reason. A pa
 ### The deck
 
 - **Library:** `pptxgenjs`, as the brief says. A trial deck with 13 full slides took about 50 ms to build.
+- **Design:** [P6](P6-better-slides.md) later added layouts and a new cover.
 - **Format:** 16:9, one built-in design, text in real text boxes so people can edit it.
 - **Title slide:** the banner of the template, the deck title, the template name and the date. The banner keeps its proportions.
 - **Content slides:** title, bullets, slide number, and the speaker notes in PowerPoint's notes field.

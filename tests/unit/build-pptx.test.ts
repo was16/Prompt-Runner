@@ -1,8 +1,9 @@
 import JSZip from "jszip";
-import { expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 
 import { buildPptx } from "@/server/deck/build-pptx";
-import { type Deck, deckSchema } from "@/server/deck/deck";
+import { chooseLayout } from "@/server/deck/choose-layout";
+import { type Deck, deckSchema, type Item, type Layout, LAYOUTS } from "@/server/deck/deck";
 import { deckFileName } from "@/server/deck/deck-file";
 import { fitFontSize } from "@/server/deck/text-size";
 import { readImageSize } from "@/server/templates/image-type";
@@ -19,11 +20,13 @@ function png(width: number, height: number) {
   return new Uint8Array(bytes);
 }
 
+const points = (...values: string[]): Item[] => values.map((text) => ({ label: "", text }));
+
 const deck: Deck = {
   title: "Lighthouse status",
   slides: [
-    { title: "Progress", bullets: ["Design is done", "Tests start Monday"], notes: "Thank the team." },
-    { title: "Q&A <open>", bullets: ['Is "late" OK?'], notes: "" },
+    { title: "Progress", layout: "bullets", items: points("Design is done", "Tests start Monday"), notes: "Thank the team." },
+    { title: "Q&A <open>", layout: "bullets", items: points('Is "late" OK?'), notes: "" },
   ],
 };
 
@@ -48,13 +51,16 @@ const titleOf = (slide: string) => {
   const shape = slide.match(/<p:sp>[\s\S]*?<\/p:sp>/g)!.find((sp) => /<p:ph\s[^>]*type="title"/.test(sp));
   return texts(shape!).join("");
 };
-const fontSizes = (slide: string) => [...slide.matchAll(/ sz="(\d+)"/g)].map((m) => Number(m[1]) / 100);
+const withoutPageNumber = (slide: string) =>
+  slide.replace(/<p:sp>(?:(?!<\/p:sp>)[\s\S])*type="sldNum"[\s\S]*?<\/p:sp>/, "");
+const fontSizes = (slide: string) =>
+  [...withoutPageNumber(slide).matchAll(/ sz="(\d+)"/g)].map((match) => Number(match[1]) / 100);
 
 test("has a cover and one slide per item, with the same titles, bullets and notes", async () => {
   const { slides, read } = await open(deck);
   expect(slides.map(titleOf)).toEqual(["Lighthouse status", "Progress", "Q&A <open>"]);
   expect(texts(slides[0])).toEqual(expect.arrayContaining(["Status deck", "Dec 28, 2026"]));
-  expect(texts(slides[1])).toEqual(expect.arrayContaining(deck.slides[0].bullets));
+  expect(texts(slides[1])).toEqual(expect.arrayContaining(["Design is done", "Tests start Monday"]));
   expect(texts(slides[2])).toContain('Is "late" OK?');
   expect(texts((await read("ppt/notesSlides/notesSlide2.xml"))!)).toContain("Thank the team.");
 });
@@ -67,8 +73,8 @@ test.each([
   const picture = /<p:pic>[\s\S]*?<\/p:pic>/.exec(slides[0])![0];
   const [, cx, cy] = /<a:ext cx="(\d+)" cy="(\d+)"/.exec(picture)!.map(Number);
   expect(cx / cy).toBeCloseTo(width / height, 2);
-  expect(cy).toBeLessThanOrEqual(2.6 * 914_400 + 1);
-  expect(cx).toBeLessThanOrEqual(12 * 914_400);
+  expect(cy).toBeLessThanOrEqual(3.4 * 914_400 + 1);
+  expect(cx).toBeLessThanOrEqual(13.33 * 914_400 + 1);
   expect(names.filter((name) => /^ppt\/media\/.+/.test(name))).toHaveLength(1);
 });
 
@@ -79,32 +85,100 @@ test("a damaged banner is left out", async () => {
   expect(slides[0]).not.toContain("<p:pic>");
 });
 
-test("the text gets smaller as a slide gets fuller", async () => {
-  const full = { title: "T".repeat(120), bullets: Array(6).fill("word ".repeat(40).trim()), notes: "" };
-  const { slides } = await open({ title: "T".repeat(120), slides: [deck.slides[0], full] });
-  const [light, heavy] = [slides[1], slides[2]].map((slide) => Math.min(...fontSizes(slide).filter((s) => s !== 11)));
-  expect(light).toBe(24);
-  expect(heavy).toBeLessThan(18);
-  expect(heavy).toBeGreaterThanOrEqual(12);
+/** The label suits its layout, so the layout is not replaced by bullets. */
+const LABEL = { bullets: 60, numbers: 14, cards: 60, timeline: 24 };
+const MOST = { bullets: 6, numbers: 4, cards: 6, timeline: 6 };
+const WORDS = "The supplier confirms every delivery date before Friday, and the team tests it. ".repeat(3);
+
+const oneSlide = (layout: Layout, items: Item[], title = "Title") => ({
+  title: "Deck",
+  slides: [{ title, layout, items, notes: "" }],
 });
 
-test("the largest text of every script fits on offer sizes", () => {
-  const box = { w: 11.68, h: 4.9 };
-  const sizes = [24, 22, 20, 18, 16, 14, 12, 11, 10];
-  // One more step below the smallest size would be chosen if the smallest did not fit.
-  for (const character of ["x", "W", "漢"]) {
-    expect(fitFontSize(Array(6).fill(character.repeat(200)), box, [...sizes, 1], 8)).toBeGreaterThanOrEqual(10);
-  }
+/** Position and size of every shape, in inches. */
+const shapes = (slide: string) =>
+  [...withoutPageNumber(slide).matchAll(/<a:off x="(-?\d+)" y="(-?\d+)"\/><a:ext cx="(\d+)" cy="(\d+)"/g)]
+    .map((match) => match.slice(1).map((value) => Number(value) / 914_400))
+    .filter(([, , w, h]) => w > 0 && h > 0);
+
+describe.each(LAYOUTS)("%s", (layout) => {
+  const counts = Array.from({ length: MOST[layout] }, (_, index) => index + 1);
+
+  test.each(counts)("keeps the content of %i items, in order", async (count) => {
+    const items = Array.from({ length: count }, (_, index) => ({
+      label: `${index + 1} <L>`,
+      text: `Text & ${index + 1}`,
+    }));
+    const { slides } = await open(oneSlide(layout, items));
+    const written = texts(slides[1]).map((text) => text.replace(/: $/, ""));
+    for (const kind of ["label", "text"] as const) {
+      const wanted = items.map((item) => item[kind]);
+      expect(written.filter((text) => wanted.includes(text))).toEqual(wanted);
+    }
+  });
+
+  test("the most text stays inside the slide at a readable size", async () => {
+    const items = Array.from({ length: MOST[layout] }, () => ({
+      label: `1${"n".repeat(LABEL[layout] - 1)}`,
+      text: WORDS.slice(0, 200).trim(),
+    }));
+    expect(chooseLayout({ layout, items })).toBe(layout);
+    const { slides } = await open(oneSlide(layout, items, "T".repeat(120)));
+    expect(Math.min(...fontSizes(slides[1]))).toBeGreaterThanOrEqual(12);
+    expect(shapes(slides[1]).length).toBeGreaterThan(1);
+    for (const [x, y, w, h] of shapes(slides[1])) {
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(x + w).toBeLessThanOrEqual(13.34);
+      // The footer starts at 6.95 inches.
+      expect(y + h).toBeLessThanOrEqual(6.9);
+    }
+  });
+
+  test("little text is larger than much text", async () => {
+    const make = async (text: string) => {
+      const items = [1, 2].map((label) => ({ label: `${label}`, text }));
+      return Math.min(...fontSizes((await open(oneSlide(layout, items))).slides[1]));
+    };
+    expect(await make("Short")).toBeGreaterThanOrEqual(20);
+    expect(await make("漢".repeat(200))).toBeLessThan(await make("Short"));
+  });
+});
+
+test("items that do not suit their layout are drawn as bullets", async () => {
+  const items = points("No figure here");
+  const [wrong, bullets] = await Promise.all([
+    open(oneSlide("numbers", items)),
+    open(oneSlide("bullets", items)),
+  ]);
+  expect(wrong.slides[1]).toBe(bullets.slides[1]);
+});
+
+test("a cover without a banner still has a dark area", async () => {
+  const { slides } = await open(deck);
+  expect(slides[0]).toContain("0F1E4A");
+  expect(slides[0]).not.toContain("<p:pic>");
+});
+
+test("the size estimate leaves room for every script", () => {
+  const box = { w: 3.3, h: 1.8 };
+  const sizes = [24, 18, 12, 9];
+  const [latin, wide] = ["x", "漢"].map((character) =>
+    fitFontSize([`${character.repeat(9)} `.repeat(20)], box, sizes),
+  );
+  expect(wide).toBeLessThan(latin);
+  expect(fitFontSize(["one"], box, sizes)).toBe(24);
+  // A long word is not cut in two just to use a larger size.
+  expect(fitFontSize(["responsibility"], { w: 1.5, h: 2 }, sizes)).toBe(12);
 });
 
 test("control characters from the model never reach the file", async () => {
   const clean = deckSchema.parse({
     title: " A\u0000\u0007 title\nin two lines ",
-    slides: [{ title: "S\ud800", bullets: ["One\u000b\tpoint"], notes: "Line 1\r\nLine\u0001 2" }],
+    slides: [{ title: "S\ud800", layout: "bullets", items: [{ label: "A\u0002:", text: "One\u000b\tpoint" }], notes: "Line 1\r\nLine\u0001 2" }],
   });
   expect(clean).toEqual({
     title: "A title in two lines",
-    slides: [{ title: "S", bullets: ["One point"], notes: "Line 1\nLine 2" }],
+    slides: [{ title: "S", layout: "bullets", items: [{ label: "A", text: "One point" }], notes: "Line 1\nLine 2" }],
   });
   const { slides } = await open(clean);
   for (const slide of slides) expect(slide).not.toMatch(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/);

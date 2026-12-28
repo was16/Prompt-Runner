@@ -5,7 +5,7 @@ type ChatBody = { model: string; messages: { role: string; content: string }[] }
 
 const deck = {
   title: "Fake deck",
-  slides: [{ title: "Only slide", bullets: ["From the <b>fake</b> model"], notes: "" }],
+  slides: [{ title: "Only slide", layout: "bullets", items: [{ label: "", text: "From the <b>fake</b> model" }], notes: "" }],
 };
 
 /**

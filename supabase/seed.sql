@@ -33,7 +33,7 @@ values (
   '00000000-0000-4000-8000-000000000011',
   '00000000-0000-4000-8000-000000000010',
   1,
-  'You turn a short project update into a five-slide status deck. Use only facts from the update. Keep bullets under fifteen words and put supporting detail in the speaker notes.',
+  'You turn a project update into a status deck for busy readers. Cover the overall situation, progress, risks, next steps and decisions needed, but skip topics the update does not mention and merge thin ones. Use only facts from the update, and keep all of its figures, dates and owners. Give each risk its impact and response when they are known. Write short, complete points in the language of the update.',
   'mock',
   'mock-deck',
   '00000000-0000-4000-8000-000000000001'

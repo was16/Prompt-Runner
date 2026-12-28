@@ -2,7 +2,7 @@
 
 An invite-only web app that runs curated LLM prompts and delivers the result as text and a PowerPoint deck.
 
-> **Status:** in development. Invite-only access is done. Template admin, prompt runs and deck delivery come next.
+> **Status:** in development. Invite-only access and template admin are done. Prompt runs and deck delivery come next.
 
 Built with Next.js, TypeScript and Supabase. All templates and data are fictional.
 
@@ -20,7 +20,7 @@ Open <http://localhost:3100> and sign in with a seeded account. The password for
 
 | Account | Role |
 | --- | --- |
-| `admin@example.com` | Admin: can invite people |
+| `admin@example.com` | Admin: can invite people and manage templates |
 | `user@example.com` | User |
 
 - `npm run dev` creates `.env.local` from the local Supabase stack the first time.
@@ -46,6 +46,12 @@ On Windows, if Vitest reports "failed to find the runner", the terminal was open
 - **Row level security** decides what each person can read: users see their own runs, admins see everything.
 - **Browsers never write to the database.** Every change goes through `src/server/`, which checks the caller first.
 - **Invitation links need a click on a button**, so email scanners that open links do not use them up.
+
+## How templates work
+
+- **Every prompt change is a new version.** The database refuses to edit or delete old versions, so a past run can always show the exact prompt it used.
+- **Simultaneous edits are detected.** The second admin to save gets a warning instead of overwriting the first.
+- **Banners are private files.** The server checks the content of each upload and serves it through short-lived signed URLs.
 
 Specs are in [docs/specs](docs/specs).
 

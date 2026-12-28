@@ -363,6 +363,31 @@ describe("changing integrations", () => {
   });
 });
 
+describe("switching a template's provider", () => {
+  test("applies to the next run, not to one already submitted", async () => {
+    const { visitor } = await newUser();
+    const template = await newTemplate("ollama", "slow");
+    const page = await submit(visitor, template, "Before");
+
+    const form = admin.form(await admin.open(`/admin/templates/${template}`), "Save prompt");
+    const switched = { system_prompt: "Be brief.", provider: "mock", model: "mock-deck" };
+    expect((await admin.submit(form, switched)).html).toContain("Saved as version 2.");
+    expect((await runRow(page)).finished_at).toBeNull();
+
+    const before = await finished(visitor, page);
+    const after = await finished(visitor, await submit(visitor, template, "After"));
+    // The two providers answer differently.
+    expect(before.row.output_text).toContain("Fake deck");
+    expect(after.row.output_text).toContain("Next steps");
+
+    const usage = (await admin.open("/admin/usage")).html;
+    const rows = (usage.match(/<tr[\s\S]*?<\/tr>/g) ?? []).filter((row) => row.includes(`/admin/templates/${template}`));
+    expect(rows).toHaveLength(2);
+    expect(rows.join()).toContain("ollama / slow");
+    expect(rows.join()).toContain("mock / mock-deck");
+  });
+});
+
 describe("limits", () => {
   test("empty and oversized input is refused", async () => {
     const { visitor } = await newUser();

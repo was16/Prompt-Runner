@@ -4,4 +4,16 @@ export const LIMITS = {
   model: 100,
   /** Also set on the `banners` bucket. next.config.ts allows slightly larger request bodies. */
   bannerBytes: 2 * 1024 * 1024,
+  runInput: 4_000,
+  runsPerDay: 20,
+  runOutputTokens: 16_000,
 } as const;
+
+/**
+ * The template page allows its action 300 seconds, the most Vercel's free plan offers.
+ * A run gets less, so there is time to save the outcome.
+ */
+export const RUN_TIMEOUT_MS = 240_000;
+
+/** A run still unfinished after this long was cut off by a server stop. */
+export const RUN_EXPIRES_AFTER_MS = 6 * 60_000;

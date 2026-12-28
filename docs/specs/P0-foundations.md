@@ -2,7 +2,7 @@
 
 **Status:** approved
 
-This document fixes the two decisions every story depends on. The provider snippets describe contracts that P3 implements.
+This document fixes the two decisions every story depends on. The provider snippets show the contracts implemented in P3.
 
 ## 1. Folder structure
 
@@ -51,7 +51,7 @@ Folders appear when a story needs them. The tag shows which one.
 │       │   ├── registry.ts             provider id → adapter
 │       │   ├── generate-structured.ts  Zod validation and the single retry
 │       │   ├── cost.ts                 usage × price table
-│       │   └── providers/              anthropic, openai, mistral, ollama, mock
+│       │   └── providers/              anthropic, openai, gemini, ollama, mock
 │       ├── runs/                   P3  create, execute, list, get
 │       ├── deck/                   P3  Zod deck schema, deck → text; P4 deck → pptx
 │       └── email/                  P4  log and Resend transports
@@ -69,7 +69,7 @@ Two boundaries are enforced by tooling:
 
 ```ts
 // src/server/llm/types.ts
-export type ProviderId = "anthropic" | "openai" | "mistral" | "ollama" | "mock";
+export type ProviderId = "anthropic" | "openai" | "gemini" | "ollama" | "mock";
 
 export interface LlmRequest {
   model: string;
@@ -77,7 +77,7 @@ export interface LlmRequest {
   system: string;
   /** The user's instructions. */
   user: string;
-  /** The JSON shape we want back, as JSON Schema generated from Zod. */
+  /** The JSON shape we want back. */
   output: { name: string; schema: Record<string, unknown> };
   maxOutputTokens: number;
   /** Carries the run's deadline. */
@@ -129,7 +129,7 @@ export function generateStructured<T>(
   provider: LlmProvider,
   request: Omit<LlmRequest, "output">,
   output: { name: string; schema: z.ZodType<T> },
-): Promise<{ data: T; usage: LlmUsage }>;
+): Promise<{ data: T; usage: LlmUsage | undefined }>;
 ```
 
 ### Who does what
@@ -145,9 +145,9 @@ export function generateStructured<T>(
 
 1. **Adapters do not validate.** `json` is typed `unknown`, so TypeScript prevents its use before Zod has checked it. Validation and retry are written once instead of five times.
 2. **`system` and `user` are separate required fields.** No API exists for merging them, which keeps user input out of the system prompt. On retry, the validation errors are added to the user message.
-3. **Schema support differs between vendors.** An adapter may drop JSON Schema keywords its vendor rejects. Zod still enforces the full schema afterwards.
+3. **Schema support differs between vendors.** `generateStructured` sends only the JSON Schema keywords that all vendors accept. Zod enforces the full schema afterwards.
 4. **No silent fallback to `mock`.** A template whose provider has no key fails with `not_configured`. The app runs without keys because the seeded templates use `mock`.
-5. **`mock` is deterministic.** It builds a valid deck from the input. Tests get failures through constructor options, not magic input strings.
+5. **`mock` is deterministic.** It builds a valid deck from the input. It never fails: tests that need failures use a fake provider.
 6. **An unknown price is `null`, not zero.** A model missing from the price table must not look free.
 7. **`runs.output_text` is rendered from the validated deck.** It is not `LlmResponse.text`, so the on-screen text and the slides cannot disagree.
 
@@ -155,12 +155,12 @@ Streaming, tool use and multi-turn messages are left out because no MVP story ne
 
 ## 3. Runtime dependencies
 
-These go beyond what the brief's stack table names explicitly. The P1 rows are approved:
+These go beyond what the brief's stack table names explicitly. All are approved:
 
 | Package | Story | Reason |
 | --- | --- | --- |
 | `@supabase/supabase-js`, `@supabase/ssr` | P1 | Supabase client and cookie sessions |
 | shadcn/ui support packages (`radix-ui`, `class-variance-authority`, `cn`) | P1 | Required by the generated components |
-| `@anthropic-ai/sdk`, `openai`, `@mistralai/mistralai` | P3 | One per adapter; Ollama uses `fetch` |
+| `@anthropic-ai/sdk`, `openai`, `@google/genai` | P3 | One per adapter; Ollama uses `fetch` |
 
-The job runner is decided in the P3 spec, as the brief asks.
+The job runner is `after()` from Next.js; the reasons are in the [P3 spec](P3-run-a-prompt.md#job-runner).

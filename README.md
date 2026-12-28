@@ -2,7 +2,7 @@
 
 An invite-only web app that runs curated LLM prompts and delivers the result as text and a PowerPoint deck.
 
-> **Status:** in development. Invite-only access and template admin are done. Prompt runs and deck delivery come next.
+> **Status:** in development. People can sign in by invitation, manage templates and run prompts. The PowerPoint file and email delivery come next.
 
 Built with Next.js, TypeScript and Supabase. All templates and data are fictional.
 
@@ -35,6 +35,7 @@ Open <http://localhost:3100> and sign in with a seeded account. The password for
 | `npm run lint`, `npm run typecheck` | Static checks |
 | `npm test` | Unit tests; no Docker needed |
 | `npm run test:integration` | Builds the app and tests it against local Supabase |
+| `npm run llm:check -- <provider> <model>` | Makes one real call to a provider; it may cost a few cents |
 | `npx supabase db reset` | Reapplies migrations and seed |
 | `npm run db:types` | Regenerates the database types after a migration |
 
@@ -53,6 +54,32 @@ On Windows, if Vitest reports "failed to find the runner", the terminal was open
 - **Simultaneous edits are detected.** The second admin to save gets a warning instead of overwriting the first.
 - **Banners are private files.** The server checks the content of each upload and serves it through short-lived signed URLs.
 
+## How runs work
+
+1. The run is saved and the person sees its page right away.
+2. The server calls the template's provider in the background, using Next.js `after()`.
+3. The answer must match a schema. An invalid answer is retried once, then the run fails with a readable message.
+4. Tokens and estimated cost are saved, also for failed runs when the provider reports them.
+
+If the server stops mid-run, the run is marked as interrupted after 6 minutes and can be submitted again. Each person can have one run in progress and 20 runs in 24 hours.
+
+## AI providers
+
+| Provider | Setting | Checked with a real call |
+| --- | --- | --- |
+| Mock | None, always available | Not applicable |
+| Anthropic | `ANTHROPIC_API_KEY` | Not yet |
+| OpenAI | `OPENAI_API_KEY` | Not yet |
+| Google Gemini | `GEMINI_API_KEY` | Not yet |
+| Ollama | `OLLAMA_BASE_URL` | Not yet |
+
+Add a key to `.env.local`, restart the app and choose the provider in the template form. Automated tests run the real SDKs against simulated responses, so check a provider with `npm run llm:check` before relying on it.
+
+- **Free option:** Gemini has a free tier for some models, such as `gemini-helium`. Google may use text sent through the free tier to improve its products, so use only fictional text there.
+- **Ollama** must be reachable from the server. A model on your computer works with `npm run dev`, but not with a hosted app.
+
+Prices for the cost estimate are in `src/config/llm-pricing.ts`, with the date they were checked.
+
 Specs are in [docs/specs](docs/specs).
 
 ## Deployment checklist
@@ -64,7 +91,7 @@ Specs are in [docs/specs](docs/specs).
    - Set the minimum password length to 10 and the email link expiry to 86400 seconds.
    - Configure Resend as the SMTP server.
    - Copy the invite and recovery templates from `supabase/templates/`.
-3. Set the variables from `.env.example` in the hosting provider.
+3. Set the variables from `.env.example` in the hosting provider. Leave out the AI providers you do not use, and set a spending limit in the console of the ones you do.
 4. Invite the first admin: `npm run admin:bootstrap -- you@example.com`, with the hosted `SUPABASE_URL` and `SUPABASE_SECRET_KEY` set in your shell. The script prints the project address it is using.
 5. Confirm that sign-up is closed. This request must fail with `signup_disabled`:
 

@@ -46,7 +46,7 @@ Only `service_role` can execute them. `src/server/templates/` calls them after `
 
 ### Provider and model
 
-- **Provider** is a list: `mock`, `anthropic`, `openai`, `mistral`, `ollama`.
+- **Provider** is a list: `mock`, `anthropic`, `openai`, `gemini`, `ollama`.
 - **Model** is free text. A fixed list would go out of date, and Ollama can run any local model. A misspelled model fails in P3 with a readable error.
 - Saving a provider with no API key configured is allowed. P3 reports it when the template runs.
 

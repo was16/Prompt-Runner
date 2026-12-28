@@ -3,7 +3,7 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
 const vendorSdks = {
-  group: ["@anthropic-ai/*", "openai", "openai/*", "@mistralai/*", "ollama", "ollama/*"],
+  group: ["@anthropic-ai/*", "/openai", "/openai/*", "@google/genai", "@google/genai/*"],
   message: "Vendor SDKs are only allowed in src/server/llm/providers/. Use the LlmProvider interface.",
 };
 const adminClient = {

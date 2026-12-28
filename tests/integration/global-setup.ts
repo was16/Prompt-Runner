@@ -3,11 +3,14 @@ import { existsSync } from "node:fs";
 
 import type { TestProject } from "vitest/node";
 
+import { startFakeOllama } from "./fake-ollama";
+
 const PORT = 3199;
 
 declare module "vitest" {
   export interface ProvidedContext {
     appUrl: string;
+    ollamaUrl: string;
   }
 }
 
@@ -20,8 +23,17 @@ export default async function setup(project: TestProject) {
   }
 
   const appUrl = `http://localhost:${PORT}`;
+  const ollama = await startFakeOllama();
   const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", `${PORT}`], {
     stdio: ["ignore", "ignore", "inherit"],
+    // Empty keys win over .env.local, so tests can never spend money.
+    env: {
+      ...process.env,
+      ANTHROPIC_API_KEY: "",
+      OPENAI_API_KEY: "",
+      GEMINI_API_KEY: "",
+      OLLAMA_BASE_URL: ollama.url,
+    },
   });
   let exited = false;
   server.once("exit", () => (exited = true));
@@ -30,16 +42,22 @@ export default async function setup(project: TestProject) {
   while (!(await fetch(`${appUrl}/login`).then((r) => r.ok, () => false))) {
     if (exited || Date.now() > deadline) {
       server.kill();
+      ollama.close();
       throw new Error("The app did not start. Is the build up to date and local Supabase running?");
     }
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
   // Something else on this port would answer while our own server exits.
   await new Promise((resolve) => setTimeout(resolve, 300));
-  if (exited) throw new Error(`Port ${PORT} is already in use.`);
+  if (exited) {
+    ollama.close();
+    throw new Error(`Port ${PORT} is already in use.`);
+  }
 
   project.provide("appUrl", appUrl);
+  project.provide("ollamaUrl", ollama.url);
   return () => {
     server.kill();
+    ollama.close();
   };
 }

@@ -24,7 +24,7 @@
 | Framework | Next.js (App Router) + TypeScript |
 | Database / Auth / Storage | Supabase (Postgres, Auth, RLS, Storage), local via Supabase CLI |
 | UI | Tailwind CSS + shadcn/ui |
-| LLM providers | Anthropic, OpenAI, Mistral, Ollama (local) + `mock`, behind one interface |
+| LLM providers | Anthropic, OpenAI, Google Gemini, Ollama (self-hosted) + `mock`, behind one interface |
 | Slides | pptxgenjs |
 | Email | Resend (with a console/log transport for local dev) |
 | Validation | Zod |

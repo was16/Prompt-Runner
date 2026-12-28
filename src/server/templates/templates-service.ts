@@ -1,5 +1,6 @@
 import "server-only";
 
+import { PROVIDERS } from "@/config/providers";
 import type { ActionResult } from "@/lib/action-result";
 import { requireAdmin, requireUser } from "@/server/auth/current-user";
 import { createAdminClient } from "@/server/db/admin-client";
@@ -17,35 +18,52 @@ const NOT_FOUND = "This template does not exist.";
 
 // For people running templates --------------------------------------------------
 
-export type AvailableTemplate = { id: string; name: string; bannerPath: string | null };
-
-export async function listAvailableTemplates(): Promise<AvailableTemplate[]> {
+export async function listAvailableTemplates() {
   await requireUser();
   const supabase = await createSessionClient();
   const { data, error } = await supabase
     .from("prompt_templates")
-    .select("id, name, banner_path")
+    .select("id, name")
     // Row level security already hides inactive templates from users, but not from admins.
     .eq("active", true)
     .not("current_version_id", "is", null)
     .order("name");
   if (error) throw new Error(`Could not list templates: ${error.message}`);
-  return data.map(({ id, name, banner_path }) => ({ id, name, bannerPath: banner_path }));
+  return data;
 }
 
-export async function getAvailableTemplate(id: string): Promise<AvailableTemplate | null> {
+/** Everything needed to show and run an active template. The system prompt stays out of it. */
+export async function getRunnableTemplate(id: unknown) {
   await requireUser();
-  if (!templateIdSchema.safeParse(id).success) return null;
+  const parsedId = templateIdSchema.safeParse(id);
+  if (!parsedId.success) return null;
+
+  // The session client checks that this person may see the template.
   const supabase = await createSessionClient();
   const { data, error } = await supabase
     .from("prompt_templates")
-    .select("id, name, banner_path")
-    .eq("id", id)
+    .select("id, name, banner_path, current_version_id")
+    .eq("id", parsedId.data)
     .eq("active", true)
-    .not("current_version_id", "is", null)
     .maybeSingle();
   if (error) throw new Error(`Could not load the template: ${error.message}`);
-  return data && { id: data.id, name: data.name, bannerPath: data.banner_path };
+  if (!data?.current_version_id) return null;
+
+  // Users cannot read versions, so the admin client fetches the one harmless column.
+  const { data: version, error: versionError } = await createAdminClient()
+    .from("prompt_versions")
+    .select("provider")
+    .eq("id", data.current_version_id)
+    .single();
+  if (versionError) throw new Error(`Could not load the version: ${versionError.message}`);
+
+  return {
+    id: data.id,
+    name: data.name,
+    bannerPath: data.banner_path,
+    versionId: data.current_version_id,
+    externalProvider: PROVIDERS.some(({ id, external }) => id === version.provider && external),
+  };
 }
 
 // For admins --------------------------------------------------------------------

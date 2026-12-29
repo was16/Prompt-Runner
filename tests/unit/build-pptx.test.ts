@@ -1,6 +1,9 @@
+import { readFileSync } from "node:fs";
+
 import JSZip from "jszip";
 import { describe, expect, test, vi } from "vitest";
 
+import { DECK_COLORS, DECK_FONTS, deckStyle } from "@/config/deck-style";
 import { buildPptx } from "@/server/deck/build-pptx";
 import { chooseLayout } from "@/server/deck/choose-layout";
 import { type Deck, deckSchema, type Item, type Layout, LAYOUTS } from "@/server/deck/deck";
@@ -34,8 +37,10 @@ const decode = (xml: string) =>
   xml.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&quot;", '"').replaceAll("&amp;", "&");
 const texts = (xml: string) => [...xml.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((match) => decode(match[1]));
 
-async function open(input: Deck, banner?: Uint8Array) {
-  const file = await buildPptx(input, { templateName: "Status deck", date: "Dec 28, 2026", banner });
+const STYLE = deckStyle("green", "outfit-inter");
+
+async function open(input: Deck, banner?: Uint8Array, style = STYLE) {
+  const file = await buildPptx(input, { templateName: "Status deck", date: "Dec 28, 2026", style, banner });
   const zip = await JSZip.loadAsync(file);
   const read = (path: string) => zip.file(path)?.async("string");
   const names = Object.keys(zip.files);
@@ -43,7 +48,8 @@ async function open(input: Deck, banner?: Uint8Array) {
   const slides = await Promise.all(
     Array.from({ length: count }, async (_, index) => (await read(`ppt/slides/slide${index + 1}.xml`))!),
   );
-  return { names, slides, read };
+  const bytes = async (path: string) => zip.file(path)!.async("nodebuffer");
+  return { names, slides, read, bytes };
 }
 
 /** The text of the shape marked as the slide's title. */
@@ -153,9 +159,64 @@ test("items that do not suit their layout are drawn as bullets", async () => {
   expect(wrong.slides[1]).toBe(bullets.slides[1]);
 });
 
+test("a point with a label keeps its bullet", async () => {
+  const items = [{ label: "Design", text: "Done" }, { label: "", text: "Tests" }];
+  const { slides } = await open(oneSlide("bullets", items));
+  const paragraphs = slides[1].match(/<a:p>[\s\S]*?<\/a:p>/g)!.filter((xml) => /Design|Tests/.test(xml));
+  expect(paragraphs).toHaveLength(2);
+  for (const xml of paragraphs) {
+    expect(xml.match(/<a:pPr/g)).toHaveLength(1);
+    expect(xml).toContain("<a:buChar");
+  }
+});
+
+describe("style", () => {
+  test.each(DECK_COLORS.map(({ id }) => id))("%s is used on the cover and the slides", async (id) => {
+    const style = deckStyle(id, "arial");
+    const { slides } = await open(oneSlide("numbers", [{ label: "62%", text: "Spent" }]), undefined, style);
+    expect(slides[0]).toContain(style.color.dark);
+    expect(slides[1]).toContain(style.color.accent);
+  });
+
+  test.each(DECK_FONTS)("$label is used and travels with the file", async ({ id, heading, body }) => {
+    const { slides, names, read, bytes } = await open(deck, undefined, deckStyle("blue", id));
+    expect(slides[1]).toContain(`typeface="${body}"`);
+    const presentation = (await read("ppt/presentation.xml"))!;
+    const listed = [...presentation.matchAll(/<p:font typeface="([^"]+)"/g)].map((match) => match[1]);
+    const files = names.filter((name) => name.endsWith(".fntdata"));
+    if (id === "arial") {
+      expect(presentation).not.toContain("embeddedFont");
+      expect(files).toEqual([]);
+      return;
+    }
+    expect(listed).toEqual([...new Set([heading, body])]);
+    expect(presentation).toMatch(/<p:notesSz[^>]*\/><p:embeddedFontLst>/);
+    expect(await read("[Content_Types].xml")).toContain('Extension="fntdata"');
+
+    const relationships = (await read("ppt/_rels/presentation.xml.rels"))!;
+    const entries = [
+      ...presentation.matchAll(/typeface="([^"]+)"\/><p:regular r:id="([^"]+)"\/><p:bold r:id="([^"]+)"/g),
+    ].flatMap(([, face, regular, bold]) => [[face, "Regular", regular], [face, "Bold", bold]]);
+    expect(entries).toHaveLength(files.length);
+    for (const [face, weight, relationship] of entries) {
+      const target = new RegExp(`Id="${relationship}"[^>]*Target="([^"]+)"`).exec(relationships)![1];
+      const eot = await bytes(`ppt/${target}`);
+      const font = readFileSync(`assets/fonts/${face}-${weight}.ttf`);
+      expect(eot.readUInt32LE(0)).toBe(eot.length);
+      expect(eot.readUInt32LE(4)).toBe(font.length);
+      expect(eot.readUInt32LE(28)).toBe(weight === "Bold" ? 700 : 400);
+      // Zero means that the license lets anyone embed and install the font.
+      expect(eot.readUInt16LE(32)).toBe(0);
+      expect(eot.readUInt16LE(34)).toBe(0x504c);
+      expect(eot.toString("utf16le", 84, 84 + eot.readUInt16LE(82))).toBe(face);
+      expect(eot.subarray(-font.length).equals(font)).toBe(true);
+    }
+  });
+});
+
 test("a cover without a banner still has a dark area", async () => {
   const { slides } = await open(deck);
-  expect(slides[0]).toContain("0F1E4A");
+  expect(slides[0]).toContain(STYLE.color.dark);
   expect(slides[0]).not.toContain("<p:pic>");
 });
 

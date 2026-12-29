@@ -21,9 +21,9 @@ export default async function UsersPage() {
   const users = await listUsers();
   return (
     <>
-      <h1 className="text-xl font-semibold">Users</h1>
-      <section aria-labelledby="invite-heading" className="space-y-3">
-        <h2 id="invite-heading" className="font-medium">
+      <h1 className="text-3xl wrap-anywhere">Users</h1>
+      <section aria-labelledby="invite-heading" className="space-y-3 rounded-xl border bg-card p-5">
+        <h2 id="invite-heading" className="text-lg">
           Invite someone
         </h2>
         <InviteForm />

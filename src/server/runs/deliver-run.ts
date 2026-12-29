@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { DeckStyle } from "@/config/deck-style";
 import { BANNER_TIMEOUT_MS, UPLOAD_TIMEOUT_MS } from "@/config/limits";
 import { formatDay } from "@/lib/format-date";
 import { withTimeout } from "@/lib/with-timeout";
@@ -17,6 +18,7 @@ export type RunToDeliver = {
   templateName: string;
   createdAt: string;
   bannerPath: string | null;
+  style: DeckStyle;
   ownerEmail: string;
 };
 
@@ -25,6 +27,7 @@ export async function createDeckFile(run: RunToDeliver, deck: Deck) {
   const content = await buildPptx(deck, {
     templateName: run.templateName,
     date: formatDay(run.createdAt),
+    style: run.style,
     banner: await loadBanner(run),
   });
   const path = await withTimeout(uploadDeck(run.id, content), UPLOAD_TIMEOUT_MS);

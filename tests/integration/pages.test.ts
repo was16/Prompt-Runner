@@ -67,6 +67,15 @@ describe("page access", () => {
     expect(page.html).not.toContain("admin@example.com");
   });
 
+  test("only admins see the admin links, and everyone can open Appearance", async () => {
+    const links = ["/admin/templates", "/admin/integrations", "/settings/appearance"];
+    const forAdmin = await admin.open("/settings/appearance");
+    const forMember = await member.open("/settings/appearance");
+    expect([forAdmin.status, forMember.status]).toEqual([200, 200]);
+    expect(links.filter((link) => forAdmin.html.includes(`href="${link}"`))).toEqual(links);
+    expect(links.filter((link) => forMember.html.includes(`href="${link}"`))).toEqual(["/settings/appearance"]);
+  });
+
   test("a non-admin cannot call the invite action", async () => {
     const email = newEmail("smuggled");
     const form = admin.form(await admin.open("/admin/users"), "Send invitation");

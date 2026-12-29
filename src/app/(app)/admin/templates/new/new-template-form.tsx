@@ -2,29 +2,29 @@
 
 import { useActionState } from "react";
 
-import { FormField } from "@/components/form-field";
 import { FormMessage } from "@/components/form-message";
 import { SubmitButton } from "@/components/submit-button";
-import { LIMITS } from "@/config/limits";
+import { DEFAULT_DECK_COLOR, DEFAULT_DECK_FONT } from "@/config/deck-style";
 
-import { createTemplateAction } from "../actions";
-import { PromptFields } from "../prompt-fields";
+import { createTemplateAction, type TemplateValues } from "../actions";
+import { TemplateFields } from "../template-fields";
 
-const EMPTY = { name: "", systemPrompt: "", provider: "mock", model: "" };
+const EMPTY: TemplateValues = {
+  name: "",
+  description: "",
+  active: true,
+  deckColor: DEFAULT_DECK_COLOR,
+  deckFont: DEFAULT_DECK_FONT,
+  systemPrompt: "",
+  provider: "mock",
+  model: "",
+};
 
 export function NewTemplateForm({ readyProviders }: { readyProviders: string[] }) {
   const [state, action] = useActionState(createTemplateAction, null);
-  const values = state?.values ?? EMPTY;
   return (
-    <form action={action} className="space-y-4">
-      <FormField
-        label="Name"
-        name="name"
-        defaultValue={values.name}
-        maxLength={LIMITS.templateName}
-        autoComplete="off"
-      />
-      <PromptFields values={values} readyProviders={readyProviders} />
+    <form action={action} className="space-y-5 rounded-xl border bg-card p-5">
+      <TemplateFields values={state?.values ?? EMPTY} readyProviders={readyProviders} />
       <FormMessage result={state} />
       <SubmitButton>Create template</SubmitButton>
     </form>

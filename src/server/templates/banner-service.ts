@@ -17,18 +17,24 @@ const NOT_FOUND: ActionResult = { ok: false, message: "This template does not ex
 type AdminClient = ReturnType<typeof createAdminClient>;
 
 /** Only pass paths read from a template the person is allowed to see. */
-export async function getBannerUrl(path: string | null): Promise<string | null> {
+export async function getBannerUrls(paths: string[]): Promise<Map<string, string>> {
   await requireUser();
-  if (!path) return null;
+  if (paths.length === 0) return new Map();
   const { data, error } = await createAdminClient()
     .storage.from(BUCKET)
-    .createSignedUrl(path, URL_LIFETIME_SECONDS);
+    .createSignedUrls(paths, URL_LIFETIME_SECONDS);
   if (error) {
     // A missing picture should not take the page down.
-    console.error("Signing a banner URL failed", error.message);
-    return null;
+    console.error("Signing banner URLs failed", error.message);
+    return new Map();
   }
-  return data.signedUrl;
+  return new Map(
+    data.flatMap(({ path, signedUrl, error: missing }) => (path && signedUrl && !missing ? [[path, signedUrl]] : [])),
+  );
+}
+
+export async function getBannerUrl(path: string | null): Promise<string | null> {
+  return path ? ((await getBannerUrls([path])).get(path) ?? null) : null;
 }
 
 /** For the server's own use: it does not check who is asking. */

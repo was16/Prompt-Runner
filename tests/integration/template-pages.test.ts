@@ -16,6 +16,8 @@ let editPath: string;
 let publicPath: string;
 
 const prompt = { system_prompt: "Secret <b>instructions</b>", provider: "mock", model: "mock-deck" };
+/** The hidden color and font fields come from the page, as in a browser. */
+const details = { name, description: "What it does", active: "on" };
 const png = (bytes: Uint8Array<ArrayBuffer> = PNG) => new File([bytes], "banner.png", { type: "image/png" });
 
 const bannerUrl = (page: Page) =>
@@ -93,7 +95,7 @@ test("an invalid new template keeps what was typed", async () => {
 describe("prompt versions", () => {
   test("saving adds a version and keeps the old one in the history", async () => {
     const before = (await countVersions())!;
-    const page = await submitEdit("Save prompt", { ...prompt, system_prompt: "Changed\r\nprompt" });
+    const page = await submitEdit("Save changes", { ...details, ...prompt, system_prompt: "Changed\r\nprompt" });
     expect(page.html).toContain(`Saved as version ${before + 1}.`);
     const reloaded = await admin.open(editPath);
     expect(reloaded.html).toContain("Secret &lt;b&gt;instructions&lt;/b&gt;");
@@ -101,23 +103,40 @@ describe("prompt versions", () => {
   });
 
   test("details, banner and unchanged prompts add no version", async () => {
-    await submitEdit("Save prompt", { ...prompt, system_prompt: "Two\r\nlines" });
+    await submitEdit("Save changes", { ...details, ...prompt, system_prompt: "Two\r\nlines" });
     const before = await countVersions();
-    const same = await submitEdit("Save prompt", { ...prompt, system_prompt: "Two\r\nlines" });
-    expect(same.html).toContain("There is nothing to save.");
-    expect((await submitEdit("Save details", { name, active: "on" })).html).toContain("Details saved.");
+    const same = await submitEdit("Save changes", { ...details, ...prompt, system_prompt: "Two\r\nlines" });
+    expect(same.html).toContain("Changes saved.");
+    const changed = { ...details, ...prompt, system_prompt: "Two\nlines", deck_color: "teal", deck_font: "figtree" };
+    expect((await submitEdit("Save changes", changed)).html).toContain("Changes saved.");
+    const { data } = await service
+      .from("prompt_templates")
+      .select("description, deck_color, deck_font")
+      .eq("id", id)
+      .single();
+    expect(data).toEqual({ description: "What it does", deck_color: "teal", deck_font: "figtree" });
+    expect((await member.open(publicPath)).html).toContain("What it does");
+    const unknown = await submitEdit("Save changes", { ...changed, deck_color: "pink" });
+    expect(unknown.html).toContain("Choose a slide color.");
     expect((await submitEdit("Upload banner", { banner: png() })).html).toContain("Banner saved.");
     expect(await countVersions()).toBe(before);
   });
 
   test("the second of two admins editing the same version is warned", async () => {
-    const stale = admin.form(await admin.open(editPath), "Save prompt");
-    await submitEdit("Save prompt", { ...prompt, system_prompt: `First admin ${randomUUID()}` });
+    const stale = admin.form(await admin.open(editPath), "Save changes");
+    await submitEdit("Save changes", { ...details, ...prompt, system_prompt: `First admin ${randomUUID()}` });
     const before = await countVersions();
-    const page = await admin.submit(stale, { ...prompt, system_prompt: "Second admin's text" });
+    const page = await admin.submit(stale, {
+      ...details,
+      ...prompt,
+      name: "Second admin's name",
+      system_prompt: "Second admin's text",
+    });
     expect(page.html).toContain("Someone else saved a newer version");
     expect(page.html).toContain("Second admin&#x27;s text");
     expect(await countVersions()).toBe(before);
+    const { data } = await service.from("prompt_templates").select("name").eq("id", id).single();
+    expect(data!.name).toBe(name);
   });
 });
 
@@ -166,9 +185,9 @@ describe("access", () => {
   test("inactive templates are hidden from everyone on the public pages", async () => {
     const hiddenName = `Hidden ${randomUUID()}`;
     const hidden = await createTemplate(hiddenName);
-    const form = admin.form(hidden.page, "Save details");
+    const form = admin.form(hidden.page, "Save changes");
     // An unchecked checkbox is not submitted at all.
-    expect((await admin.submit(form, { name: hiddenName })).html).toContain("Details saved.");
+    expect((await admin.submit(form, { ...prompt, name: hiddenName })).html).toContain("Changes saved.");
     for (const visitor of [admin, member]) {
       expect((await visitor.open(`/templates/${hidden.id}`)).status).toBe(404);
       expect((await visitor.open("/")).html).not.toContain(hiddenName);
@@ -190,7 +209,7 @@ describe("access", () => {
 
   test("the public page never contains the system prompt", async () => {
     const secret = `secret-${randomUUID()}`;
-    await submitEdit("Save prompt", { ...prompt, system_prompt: secret });
+    await submitEdit("Save changes", { ...details, ...prompt, system_prompt: secret });
     expect((await admin.open(editPath)).html).toContain(secret);
     expect((await member.open(publicPath)).html).not.toContain(secret);
   });
@@ -205,8 +224,7 @@ describe("access", () => {
     const before = await state();
 
     const attempts: [string, Record<string, string | File>][] = [
-      ["Save prompt", { ...prompt, system_prompt: "Forged" }],
-      ["Save details", { name: "Forged" }],
+      ["Save changes", { ...details, ...prompt, name: "Forged", system_prompt: "Forged" }],
       ["Upload banner", { banner: png() }],
       ["Remove banner", {}],
     ];

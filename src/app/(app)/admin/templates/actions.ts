@@ -5,56 +5,53 @@ import { redirect } from "next/navigation";
 
 import type { ActionResult, FormResult } from "@/lib/action-result";
 import { removeBanner, uploadBanner } from "@/server/templates/banner-service";
-import { createTemplate, savePrompt, updateDetails } from "@/server/templates/templates-service";
+import { createTemplate, saveTemplate } from "@/server/templates/templates-service";
 
-export type PromptValues = { systemPrompt: string; provider: string; model: string };
-export type DetailsValues = { name: string; active: boolean };
+export type TemplateValues = {
+  name: string;
+  description: string;
+  active: boolean;
+  deckColor: string;
+  deckFont: string;
+  systemPrompt: string;
+  provider: string;
+  model: string;
+};
+type State = FormResult<TemplateValues> | null;
 
 const text = (form: FormData, name: string) => {
   const value = form.get(name);
   return typeof value === "string" ? value : "";
 };
 
-const promptValues = (form: FormData): PromptValues => ({
+const templateValues = (form: FormData): TemplateValues => ({
+  name: text(form, "name"),
+  description: text(form, "description"),
+  active: form.get("active") === "on",
+  deckColor: text(form, "deck_color"),
+  deckFont: text(form, "deck_font"),
   systemPrompt: text(form, "system_prompt"),
   provider: text(form, "provider"),
   model: text(form, "model"),
 });
 
-/** The header is shared, so refreshing the layout refreshes every page that lists templates. */
+/** The menu and other pages show templates, so refreshing the layout refreshes them all. */
 const refresh = () => revalidatePath("/", "layout");
 
-export async function createTemplateAction(
-  _state: FormResult<PromptValues & { name: string }> | null,
-  form: FormData,
-): Promise<FormResult<PromptValues & { name: string }>> {
-  const values = { ...promptValues(form), name: text(form, "name") };
+export async function createTemplateAction(_state: State, form: FormData) {
+  const values = templateValues(form);
   const result = await createTemplate(values);
   if (!result.ok) return { ok: false, message: result.message, values };
   refresh();
   redirect(`/admin/templates/${result.id}`);
 }
 
-export async function savePromptAction(
-  _state: FormResult<PromptValues> | null,
-  form: FormData,
-): Promise<FormResult<PromptValues>> {
-  const values = promptValues(form);
-  const result = await savePrompt(form.get("template_id"), form.get("expected_version"), values);
-  if (!result.ok) return { ...result, values };
-  refresh();
-  return result;
-}
-
-export async function updateDetailsAction(
-  _state: FormResult<DetailsValues> | null,
-  form: FormData,
-): Promise<FormResult<DetailsValues>> {
-  const values = { name: text(form, "name"), active: form.get("active") === "on" };
-  const result = await updateDetails(form.get("template_id"), values);
-  if (!result.ok) return { ...result, values };
-  refresh();
-  return result;
+export async function saveTemplateAction(_state: State, form: FormData) {
+  const values = templateValues(form);
+  const result = await saveTemplate(form.get("template_id"), form.get("expected_version"), values);
+  if (result.ok) refresh();
+  // Also after a success: the form is reset before the refreshed page arrives.
+  return { ...result, values };
 }
 
 export async function uploadBannerAction(

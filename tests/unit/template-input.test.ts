@@ -1,21 +1,30 @@
 import { describe, expect, test } from "vitest";
 
 import { detectBannerType } from "@/server/templates/image-type";
-import { newTemplateSchema, promptSchema } from "@/server/templates/template-input";
+import { newTemplateSchema, templateSchema } from "@/server/templates/template-input";
 
 import { JPEG, PNG, WEBP } from "../images";
 
-const prompt = { systemPrompt: "Write slides.", provider: "mock", model: "mock-deck" };
+const template = {
+  name: "Status",
+  description: "",
+  active: true,
+  deckColor: "green",
+  deckFont: "figtree",
+  systemPrompt: "Write slides.",
+  provider: "mock",
+  model: "mock-deck",
+};
 
-describe("prompt fields", () => {
+describe("template fields", () => {
   test("normalizes line breaks, so an unchanged prompt stays equal", () => {
-    const parsed = promptSchema.parse({ ...prompt, systemPrompt: "One\r\nTwo\r\n" });
+    const parsed = templateSchema.parse({ ...template, systemPrompt: "One\r\nTwo\r\n" });
     expect(parsed.systemPrompt).toBe("One\nTwo");
   });
 
   test("line breaks do not push a prompt over the limit", () => {
     const systemPrompt = "a\r\n".repeat(9_999) + "a";
-    expect(promptSchema.safeParse({ ...prompt, systemPrompt }).success).toBe(true);
+    expect(templateSchema.safeParse({ ...template, systemPrompt }).success).toBe(true);
   });
 
   test.each([
@@ -24,8 +33,16 @@ describe("prompt fields", () => {
     ["an unknown provider", { provider: "other" }],
     ["an empty model", { model: " " }],
     ["a model over the limit", { model: "m".repeat(101) }],
+    ["a description over the limit", { description: "d".repeat(201) }],
+    ["an unknown slide color", { deckColor: "2563EB" }],
+    ["an unknown slide font", { deckFont: "Comic Sans MS" }],
   ])("rejects %s", (_name, change) => {
-    expect(promptSchema.safeParse({ ...prompt, ...change }).success).toBe(false);
+    expect(templateSchema.safeParse({ ...template, ...change }).success).toBe(false);
+  });
+
+  test("a description is optional and stays on one line", () => {
+    const parsed = templateSchema.parse({ ...template, description: " Two\r\nlines " });
+    expect(parsed.description).toBe("Two lines");
   });
 
   test.each([
@@ -33,7 +50,7 @@ describe("prompt fields", () => {
     ["n".repeat(80), true],
     ["n".repeat(81), false],
   ])("name %j", (name, accepted) => {
-    expect(newTemplateSchema.safeParse({ ...prompt, name }).success).toBe(accepted);
+    expect(newTemplateSchema.safeParse({ ...template, name }).success).toBe(accepted);
   });
 });
 

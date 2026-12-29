@@ -41,6 +41,8 @@ vi.mock("@/server/db/admin-client", () => {
                   input: "My private text",
                   template_name: "Status",
                   created_at: "2026-12-28T12:00:00Z",
+                  deck_color: "green",
+                  deck_font: "arial",
                   owner: { email: "owner@example.com" },
                   version: {
                     system_prompt: "S",

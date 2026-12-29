@@ -1,5 +1,7 @@
 export const LIMITS = {
   templateName: 80,
+  /** Also checked by the database. */
+  templateDescription: 200,
   systemPrompt: 20_000,
   model: 100,
   /** Also set on the `banners` bucket. next.config.ts allows slightly larger request bodies. */

@@ -35,7 +35,7 @@ export default async function IntegrationPage({ params }: PageProps<"/admin/inte
         <Link href="/admin/integrations" className="text-sm underline underline-offset-4">
           All integrations
         </Link>
-        <h1 className="text-xl font-semibold">{label}</h1>
+        <h1 className="text-3xl wrap-anywhere">{label}</h1>
         <p className="text-sm text-muted-foreground wrap-anywhere">
           {saved
             ? `Set up: ${saved.hint} · ${formatDate(saved.updatedAt)} · ${saved.updatedBy ?? "Deleted user"}`
@@ -43,8 +43,8 @@ export default async function IntegrationPage({ params }: PageProps<"/admin/inte
         </p>
       </div>
 
-      <section aria-labelledby="settings-heading" className="space-y-3 border-t pt-6">
-        <h2 id="settings-heading" className="font-medium">
+      <section aria-labelledby="settings-heading" className="space-y-3 rounded-xl border bg-card p-5">
+        <h2 id="settings-heading" className="text-lg">
           {saved ? "Replace" : "Set up"}
         </h2>
         <SettingsForm
@@ -56,8 +56,8 @@ export default async function IntegrationPage({ params }: PageProps<"/admin/inte
       </section>
 
       {models.length > 0 && (
-        <section aria-labelledby="models-heading" className="space-y-3 border-t pt-6">
-          <h2 id="models-heading" className="font-medium">
+        <section aria-labelledby="models-heading" className="space-y-3 rounded-xl border bg-card p-5">
+          <h2 id="models-heading" className="text-lg">
             Models
           </h2>
           <Table>
@@ -102,14 +102,14 @@ export default async function IntegrationPage({ params }: PageProps<"/admin/inte
 
       {saved && (
         <>
-          <section aria-labelledby="test-heading" className="space-y-3 border-t pt-6">
-            <h2 id="test-heading" className="font-medium">
+          <section aria-labelledby="test-heading" className="space-y-3 rounded-xl border bg-card p-5">
+            <h2 id="test-heading" className="text-lg">
               Test
             </h2>
             <TestForm id={id} models={models.map(({ model }) => model)} />
           </section>
-          <section aria-labelledby="remove-heading" className="space-y-3 border-t pt-6">
-            <h2 id="remove-heading" className="font-medium">
+          <section aria-labelledby="remove-heading" className="space-y-3 rounded-xl border bg-card p-5">
+            <h2 id="remove-heading" className="text-lg">
               Remove
             </h2>
             <p className="text-sm">

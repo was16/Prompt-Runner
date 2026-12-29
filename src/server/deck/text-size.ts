@@ -1,5 +1,6 @@
 const POINTS_PER_INCH = 72;
-const LINE_HEIGHT = 1.2;
+/** In ems. Tall enough for the text fonts on offer. */
+export const LINE_HEIGHT = 1.22;
 /** Lines break between words, so they are rarely full. */
 const USABLE_WIDTH = 0.9;
 /** Words up to this length must not be cut in two. Longer ones may be. */

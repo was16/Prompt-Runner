@@ -90,7 +90,7 @@ The `.pptx` file carries its fonts, so readers do not need to install them. Choo
 | --- | --- |
 | LibreOffice 26.8 | Checked: used without being installed |
 | Microsoft PowerPoint | Not checked yet |
-| Google Slides | Not checked yet. It offers the same families as Google Fonts. |
+| Google Slides | Checked: opens with the right font. It offers the same families as Google Fonts. |
 
 A program that cannot use them shows the same content in another font.
 
@@ -217,6 +217,10 @@ You need a Supabase project and a place to run the app: Vercel, or any server wi
    ```
 
 **Without your own domain**, Resend only delivers to the address of your Resend account. Use that address for the first admin, and create other users with a password in the Supabase dashboard instead of inviting them.
+
+## Security
+
+To report a problem in private, see [SECURITY.md](SECURITY.md). Changes to `main` need a pull request with passing CI, and GitHub scans the code, the dependencies and new commits for known problems and leaked keys.
 
 ## License
 

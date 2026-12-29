@@ -93,7 +93,7 @@ Templates without a banner show a neutral drawing made for the app.
 | --- | --- | --- |
 | LibreOffice 26.8 | Uses the embedded fonts | Yes, on a system without these fonts |
 | Microsoft PowerPoint | Should use the embedded fonts | Not yet |
-| Google Slides | Offers the same families as Google Fonts, so it should find them by name | Not yet |
+| Google Slides | Shows the right font. It offers the same families as Google Fonts. | Yes, by opening a sample on 2026-12-29 |
 
 - **Files:** `assets/fonts/` holds the TrueType files with their Open Font License texts. The `@fontsource-variable` packages contain only web formats, which cannot be embedded.
 - **Size:** embedding adds roughly 50 to 500 KB to each file, depending on the font.

@@ -1,12 +1,12 @@
 import type PptxGenJS from "pptxgenjs";
 
 import type { Item, Layout } from "@/server/deck/deck";
-import { BODY, COLORS, FONT } from "@/server/deck/design";
-import { fitFontSize, type Paragraph, textHeight } from "@/server/deck/text-size";
+import { BODY, type Design } from "@/server/deck/design";
+import { fitFontSize, LINE_HEIGHT, type Paragraph, textHeight } from "@/server/deck/text-size";
 
 type PptxSlide = PptxGenJS.Slide;
 type Box = { x: number; y: number; w: number; h: number };
-type Draw = (slide: PptxSlide, items: Item[]) => void;
+type Draw = (slide: PptxSlide, items: Item[], design: Design) => void;
 
 /** Text stays at 12 points or more, except for long texts in wide scripts such as Chinese. */
 const SIZES = [28, 26, 24, 22, 20, 18, 16, 14, 13, 12, 11, 10, 9];
@@ -37,25 +37,26 @@ function grid(columns: number[], area: Box): Box[] {
   });
 }
 
-function panel(slide: PptxSlide, box: Box) {
+function panel(slide: PptxSlide, box: Box, { colors }: Design) {
   slide.addShape("rect", {
     ...box,
-    fill: { color: COLORS.surface },
-    line: { color: COLORS.border, width: 1 },
+    fill: { color: colors.surface },
+    line: { color: colors.border, width: 1 },
   });
-  slide.addShape("rect", { ...box, w: 0.07, fill: { color: COLORS.accent } });
+  slide.addShape("rect", { ...box, w: 0.07, fill: { color: colors.accent } });
 }
 
-const textBox = (box: Box) => ({
+const textBox = (box: Box, { body, colors }: Design) => ({
   x: box.x + SIDE_PADDING,
   y: box.y + PADDING,
   ...inner(box),
   margin: 0,
-  fontFace: FONT,
-  color: COLORS.text,
+  fontFace: body,
+  color: colors.text,
 });
 
-const drawBullets: Draw = (slide, items) => {
+const drawBullets: Draw = (slide, items, design) => {
+  const { colors } = design;
   const indent = 20;
   const spacing = items.length > 4 ? 8 : 18;
   const lines = items.map(({ label, text }) => (label ? `${label}: ${text}` : text));
@@ -69,22 +70,23 @@ const drawBullets: Draw = (slide, items) => {
   );
   const needed = textHeight(lines, width, size, spacing) + 2 * PADDING;
   const box = { ...BODY, h: clamp(needed, ROW_HEIGHT, BODY.h) };
-  panel(slide, box);
+  panel(slide, box, design);
   slide.addText(
     items.flatMap(({ label, text }) => {
       const paragraph = { bullet: { indent }, paraSpaceAfter: spacing };
       return label
         ? [
-            { text: `${label}: `, options: { ...paragraph, bold: true, color: COLORS.ink } },
+            { text: `${label}: `, options: { ...paragraph, bold: true, color: colors.ink } },
             { text, options: { breakLine: true, paraSpaceAfter: spacing } },
           ]
         : [{ text, options: { ...paragraph, breakLine: true } }];
     }),
-    { ...textBox(box), fontSize: size, valign: "middle" },
+    { ...textBox(box, design), fontSize: size, valign: "middle" },
   );
 };
 
-const drawNumbers: Draw = (slide, items) => {
+const drawNumbers: Draw = (slide, items, design) => {
+  const { colors, heading } = design;
   const [first] = grid([items.length], BODY);
   const { w } = inner(first);
   const figureHeight = 1;
@@ -92,7 +94,7 @@ const drawNumbers: Draw = (slide, items) => {
   const figureSize = Math.min(
     ...items.map(({ label }) =>
       [60, 54, 48, 44, 40, 36, 32, 28, 24, 20, 16, 14, 12].find(
-        (size) => textHeight([label], w, size) <= (size * 1.2) / POINTS_PER_INCH + 0.001,
+        (size) => textHeight([label], w, size) <= (size * LINE_HEIGHT) / POINTS_PER_INCH + 0.001,
       ) ?? 12,
     ),
   );
@@ -104,14 +106,15 @@ const drawNumbers: Draw = (slide, items) => {
   const area = { ...BODY, h: clamp(figureHeight + needed + 2 * PADDING, ROW_HEIGHT, BODY.h) };
   grid([items.length], area).forEach((box, index) => {
     const { label, text } = items[index];
-    const content = textBox(box);
-    panel(slide, box);
+    const content = textBox(box, design);
+    panel(slide, box, design);
     slide.addText(label, {
       ...content,
       h: figureHeight,
+      fontFace: heading,
       fontSize: figureSize,
       bold: true,
-      color: COLORS.accent,
+      color: colors.accent,
       valign: "middle",
     });
     slide.addText(text, {
@@ -126,7 +129,8 @@ const drawNumbers: Draw = (slide, items) => {
 
 const CARD_ROWS: Record<number, number[]> = { 2: [2], 3: [3], 4: [2, 2], 5: [3, 2], 6: [3, 3] };
 
-const drawCards: Draw = (slide, items) => {
+const drawCards: Draw = (slide, items, design) => {
+  const { colors, heading } = design;
   const rows = CARD_ROWS[items.length];
   const spacing = 4;
   const paragraphs = ({ label, text }: Item): Paragraph[] => [{ text: label, scale: LABEL_SCALE }, text];
@@ -143,14 +147,15 @@ const drawCards: Draw = (slide, items) => {
   const area = { ...BODY, h: rowHeight * rows.length + GAP * (rows.length - 1) };
   grid(rows, area).forEach((box, index) => {
     const { label, text } = items[index];
-    panel(slide, box);
+    panel(slide, box, design);
     slide.addText(
       [
         {
           text: label,
           options: {
             bold: true,
-            color: COLORS.ink,
+            color: colors.ink,
+            fontFace: heading,
             fontSize: Math.round(size * LABEL_SCALE),
             breakLine: true,
             paraSpaceAfter: spacing,
@@ -158,12 +163,13 @@ const drawCards: Draw = (slide, items) => {
         },
         { text, options: { fontSize: size } },
       ],
-      { ...textBox(box), valign: "top" },
+      { ...textBox(box, design), valign: "top" },
     );
   });
 };
 
-const drawTimeline: Draw = (slide, items) => {
+const drawTimeline: Draw = (slide, items, design) => {
+  const { colors, heading, body } = design;
   const columns = grid([items.length], BODY);
   const { w } = columns[0];
   const labelHeight = 0.75;
@@ -189,7 +195,7 @@ const drawTimeline: Draw = (slide, items) => {
     y: lineY - 0.02,
     w: BODY.w,
     h: 0.04,
-    fill: { color: COLORS.accentLight },
+    fill: { color: colors.accentLight },
   });
   columns.forEach(({ x }, index) => {
     slide.addText(items[index].label, {
@@ -198,10 +204,10 @@ const drawTimeline: Draw = (slide, items) => {
       w,
       h: labelHeight,
       margin: 0,
-      fontFace: FONT,
+      fontFace: heading,
       fontSize: labelSize,
       bold: true,
-      color: COLORS.accent,
+      color: colors.accent,
       valign: "bottom",
     });
     slide.addShape("ellipse", {
@@ -209,16 +215,16 @@ const drawTimeline: Draw = (slide, items) => {
       y: lineY - dot / 2,
       w: dot,
       h: dot,
-      fill: { color: COLORS.accent },
-      line: { color: COLORS.surface, width: 2 },
+      fill: { color: colors.accent },
+      line: { color: colors.surface, width: 2 },
     });
     slide.addShape("rect", {
       x,
       y: boxTop,
       w,
       h,
-      fill: { color: COLORS.surface },
-      line: { color: COLORS.border, width: 1 },
+      fill: { color: colors.surface },
+      line: { color: colors.border, width: 1 },
     });
     slide.addText(items[index].text, {
       x: x + padding,
@@ -226,9 +232,9 @@ const drawTimeline: Draw = (slide, items) => {
       w: textWidth,
       h: h - 2 * padding,
       margin: 0,
-      fontFace: FONT,
+      fontFace: body,
       fontSize: size,
-      color: COLORS.text,
+      color: colors.text,
       valign: "top",
     });
   });

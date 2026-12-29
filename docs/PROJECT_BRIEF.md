@@ -48,9 +48,9 @@ Do not add other runtime dependencies without asking.
 | Table | Purpose | Key columns |
 | --- | --- | --- |
 | `profiles` | User role | `user_id`, `role` (`admin` / `user`), `email` |
-| `prompt_templates` | A runnable template | `id`, `name`, `current_version_id`, `banner_path`, `active` |
+| `prompt_templates` | A runnable template | `id`, `name`, `description`, `current_version_id`, `banner_path`, `deck_color`, `deck_font`, `active` |
 | `prompt_versions` | Immutable versions | `template_id`, `version`, `system_prompt`, `provider`, `model`, `created_by`, `created_at` |
-| `runs` | One execution | `user_id`, `template_version_id`, `input`, `status`, `output_json`, `output_text`, `pptx_path`, `tokens_in`, `tokens_out`, `cost_estimate`, `error`, timestamps |
+| `runs` | One execution | `user_id`, `template_version_id`, `input`, `status`, `output_json`, `output_text`, `pptx_path`, `deck_color`, `deck_font`, `tokens_in`, `tokens_out`, `cost_estimate`, `error`, timestamps |
 | `deliveries` | Email sent per run | `run_id`, `to_email`, `status`, `provider_message_id`, `sent_at` |
 
 RLS: users see only their own runs; admins see everything. Generated files live in a private Storage bucket, served through signed URLs.
@@ -75,6 +75,9 @@ RLS: users see only their own runs; admins see everything. Generated files live 
 
 **P5 — Cost and providers** (after MVP)
 - Admin view of runs with tokens and estimated cost per run, per template and per month; switching a template's provider takes effect on the next run.
+
+**P7 — Visual identity** (after MVP)
+- Own look in a light and a dark theme, side menu, Settings area, slide preview, and slide colors and fonts per template and run. See the [P7 spec](specs/P7-visual-identity.md).
 
 ### Out of scope for now
 Billing, multi-tenancy, chat-style conversations, file uploads as input.

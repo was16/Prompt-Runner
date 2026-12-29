@@ -2,9 +2,9 @@
 
 An invite-only web app that runs curated LLM prompts and delivers the result as text and a PowerPoint deck.
 
-![A person types a project update, runs the template and gets the text and a PowerPoint deck with key figures, cards and a timeline](docs/images/demo.gif)
+![A person types a project update, picks a slide color, runs the template and looks through the finished slides](docs/images/demo.gif)
 
-*Recorded with the mock provider, which only rearranges the text that was typed. The last part shows the slides of the generated file.*
+*Recorded with the mock provider, which only rearranges the text that was typed.*
 
 Built with Next.js, TypeScript and Supabase. It runs without any API key, thanks to a built-in mock provider. All templates and data are fictional.
 
@@ -13,6 +13,9 @@ Built with Next.js, TypeScript and Supabase. It runs without any API key, thanks
 - **Curated prompts:** admins write the prompt and choose the provider and model. Everyone else only types instructions.
 - **Several AI providers:** Anthropic, OpenAI, Google Gemini and self-hosted Ollama, behind one interface.
 - **Real deliverables:** each run becomes text and an editable PowerPoint file, to download or receive by email. The AI picks a layout for each slide: bullets, key figures, cards or a timeline.
+- **Slide style:** each template has a slide color and font, and a run can use others. The fonts travel inside the file.
+- **Slide preview:** the result page shows the slides and speaker notes before you download the file.
+- **Your own look:** light or dark theme, a choice of fonts and a menu that collapses.
 - **Version history:** every prompt change is a new version, and each run records the one it used.
 - **Keys in the app:** admins set provider and email keys on a page. They are stored encrypted and never shown again.
 - **Cost tracking:** each run stores its tokens and estimated cost. Admins see them per run, template and month.
@@ -79,9 +82,21 @@ A run is **Done** only when the file and the email were delivered. If either fai
 
 If the server stops mid-run, the run is marked as interrupted after 6 minutes and can be submitted again. Each person can have one run in progress and 20 runs in 24 hours.
 
+## Slide fonts
+
+The `.pptx` file carries its fonts, so readers do not need to install them. Choose Arial for a smaller file with no embedded font.
+
+| Program | Embedded fonts |
+| --- | --- |
+| LibreOffice 26.8 | Checked: used without being installed |
+| Microsoft PowerPoint | Not checked yet |
+| Google Slides | Not checked yet. It offers the same families as Google Fonts. |
+
+A program that cannot use them shows the same content in another font.
+
 ## Email
 
-To email each result through [Resend](https://resend.com), open **Integrations** as an admin and enter a key and a sender address. Without them, runs still finish and the file can be downloaded. Sending has not been checked with a real key yet; automated tests use a simulated Resend server.
+To email each result through [Resend](https://resend.com), open **Settings > Integrations** as an admin and enter a key and a sender address. Without them, runs still finish and the file can be downloaded. Sending has not been checked with a real key yet; automated tests use a simulated Resend server.
 
 - **Without a verified domain**, Resend delivers only to the address of your Resend account. Runs by anyone else then end as failed.
 - **For accounts with invented addresses, do not set up Resend.** Their emails bounce, which harms the sender's reputation.
@@ -97,7 +112,7 @@ To email each result through [Resend](https://resend.com), open **Integrations**
 | Google Gemini | API key | Yes, with `gemini-3.5-flash-lite` on 2026-12-28 |
 | Ollama | Server address | Not yet |
 
-1. Sign in as an admin and open **Integrations**.
+1. Sign in as an admin and open **Settings > Integrations**.
 2. Save the key, or the address of your Ollama server.
 3. Press **Test connection**. It makes one small real call.
 4. Choose the provider in a template. The next run uses it, without a restart.
@@ -193,7 +208,7 @@ You need a Supabase project and a place to run the app: Vercel, or any server wi
 5. Start the app:
    - **Vercel:** import the repository and deploy.
    - **Your own server:** `npm ci`, `npm run build`, then `npm start`. Put it behind HTTPS: browsers do not keep the session cookie on a plain HTTP address.
-6. Sign in as the admin and add your keys under **Integrations**. Set a spending limit in the console of each AI provider: the app limits runs, not money.
+6. Sign in as the admin and add your keys under **Settings > Integrations**. Set a spending limit in the console of each AI provider: the app limits runs, not money.
 7. Confirm that sign-up is closed. This request must fail with `signup_disabled`:
 
    ```bash
@@ -205,4 +220,4 @@ You need a Supabase project and a place to run the app: Vercel, or any server wi
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The Figtree, Inter, Lora and Outfit fonts have their own license, the SIL Open Font License, included in [assets/fonts](assets/fonts).

@@ -25,8 +25,12 @@ where email in ('admin@example.com', 'user@example.com');
 
 update public.profiles set role = 'admin' where email = 'admin@example.com';
 
-insert into public.prompt_templates (id, name)
-values ('00000000-0000-4000-8000-000000000010', 'Project status deck');
+insert into public.prompt_templates (id, name, description)
+values (
+  '00000000-0000-4000-8000-000000000010',
+  'Project status deck',
+  'Turns a project update into slides with figures, risks and next steps.'
+);
 
 insert into public.prompt_versions (id, template_id, version, system_prompt, provider, model, created_by)
 values (

@@ -17,7 +17,7 @@ Admins create and edit the prompt templates that people will run in P3. A templa
 | --- | --- | --- |
 | `/admin/templates` | Admin | All templates: name, provider and model, current version, active or not |
 | `/admin/templates/new` | Admin | Name, system prompt, provider, model |
-| `/admin/templates/[id]` | Admin | Three separate forms (prompt, details, banner) and the version history |
+| `/admin/templates/[id]` | Admin | Three separate forms (prompt, details, banner) and the version history. [P7](P7-visual-identity.md#saving-a-template) joins prompt and details in one form. |
 | `/` | Everyone | Active templates that have a prompt, replacing the P1 placeholder |
 | `/templates/[id]` | Everyone | Name and banner; P3 adds the input box below the banner |
 

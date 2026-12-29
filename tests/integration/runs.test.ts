@@ -129,6 +129,54 @@ describe("running a template", () => {
     expect((await visitor.open("/runs")).html).toContain(page.path);
   });
 
+  test("the slides use the template's style unless the person picks another", async () => {
+    const { visitor } = await newUser();
+    const template = await newTemplate("mock", "mock-deck");
+    await service
+      .from("prompt_templates")
+      .update({ deck_color: "violet", deck_font: "figtree" })
+      .eq("id", template)
+      .throwOnError();
+    const styleOf = async (choice: Record<string, string>) => {
+      const form = visitor.form(await visitor.open(`/templates/${template}`), "Run");
+      const { row, html } = await finished(visitor, await visitor.submit(form, { input: "Text", ...choice }));
+      const file = await service.storage.from("decks").download(row.pptx_path!);
+      const zip = await JSZip.loadAsync(await file.data!.arrayBuffer());
+      return { row, html, cover: await zip.file("ppt/slides/slide1.xml")!.async("string"), names: Object.keys(zip.files) };
+    };
+
+    const own = await styleOf({});
+    expect(own.row).toMatchObject({ deck_color: "violet", deck_font: "figtree" });
+    expect(own.cover).toContain("2E1065");
+    expect(own.names.filter((name) => name.endsWith(".fntdata"))).toHaveLength(2);
+    // The preview uses the same color.
+    expect(own.html).toContain("#2E1065");
+
+    const picked = await styleOf({ deck_color: "teal", deck_font: "arial" });
+    expect(picked.row).toMatchObject({ deck_color: "teal", deck_font: "arial" });
+    expect(picked.cover).toContain("0B3B38");
+
+    const form = visitor.form(await visitor.open(`/templates/${template}`), "Run");
+    const refused = await visitor.submit(form, { input: "Text", deck_color: "pink" });
+    expect(refused.html).toContain("Choose a slide color.");
+  });
+
+  test("results from before the layouts show their text and no preview", async () => {
+    const { id, visitor } = await newUser();
+    const old = { title: "Old deck", slides: [{ title: "S", bullets: ["One"], notes: "" }] };
+    const { data } = await service
+      .from("runs")
+      .insert(await pastRun(id, { output_json: old, output_text: "Old deck\n\n1. S\n- One" }))
+      .select("id")
+      .single()
+      .throwOnError();
+    const page = await visitor.open(`/runs/${data.id}`);
+    expect(page.status).toBe(200);
+    expect(page.html).toContain("1. S");
+    expect(page.html).not.toContain('aria-label="Slides"');
+    expect((await visitor.open("/runs")).html).toContain("Old deck");
+  });
+
   test("the page opens before the model answers, and a second run has to wait", async () => {
     const { visitor } = await newUser();
     const slow = await newTemplate("ollama", "slow");
@@ -370,8 +418,8 @@ describe("switching a template's provider", () => {
     const template = await newTemplate("ollama", "slow");
     const page = await submit(visitor, template, "Before");
 
-    const form = admin.form(await admin.open(`/admin/templates/${template}`), "Save prompt");
-    const switched = { system_prompt: "Be brief.", provider: "mock", model: "mock-deck" };
+    const form = admin.form(await admin.open(`/admin/templates/${template}`), "Save changes");
+    const switched = { name: "Switched", active: "on", system_prompt: "Be brief.", provider: "mock", model: "mock-deck" };
     expect((await admin.submit(form, switched)).html).toContain("Saved as version 2.");
     expect((await runRow(page)).finished_at).toBeNull();
 

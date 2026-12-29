@@ -121,6 +121,33 @@ test("browsers cannot call the save functions", async () => {
   }
 });
 
+test("details are saved only together with the prompt", async () => {
+  const current = (await versions()).length;
+  const save = (expected: number, name: string, client: Client = service) =>
+    client.rpc("save_template", {
+      ...prompt,
+      p_template_id: templateId,
+      p_expected_version: expected,
+      p_name: name,
+      p_description: "",
+      p_active: true,
+      p_deck_color: "red",
+      p_deck_font: "arial",
+      p_system_prompt: "Together",
+      p_created_by: author.id,
+    });
+  const nameOf = async () =>
+    (await service.from("prompt_templates").select("name").eq("id", templateId).single()).data!.name;
+
+  expect((await save(current + 5, "Stale")).error?.code).toBe("PT409");
+  expect(await nameOf()).toBe("Version test");
+  expect((await save(current, "Renamed")).data).toBe(current + 1);
+  expect(await nameOf()).toBe("Renamed");
+  for (const client of [anonymousClient(), asUser, asAdmin]) {
+    expect((await save(current + 1, "Forged", client)).error?.code).toBe(PERMISSION_DENIED);
+  }
+});
+
 test("the banner bucket is closed to browsers and refuses other types", async () => {
   const path = `${templateId}/test.png`;
   const upload = (client: Client, contentType: string) =>

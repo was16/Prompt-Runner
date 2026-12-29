@@ -10,14 +10,14 @@ import { listReadyProviders } from "@/server/integrations/integrations-service";
 import { getBannerUrl } from "@/server/templates/banner-service";
 import { getTemplate } from "@/server/templates/templates-service";
 
-import { BannerForms, DetailsForm, PromptForm } from "./template-forms";
+import { BannerForms, TemplateForm } from "./template-forms";
 
 export const metadata: Metadata = { title: "Edit template" };
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="space-y-3 border-t pt-6">
-      <h2 className="font-medium">{title}</h2>
+    <section className="space-y-3 rounded-xl border bg-card p-5">
+      <h2 className="text-lg">{title}</h2>
       {children}
     </section>
   );
@@ -36,38 +36,34 @@ export default async function EditTemplatePage({ params }: PageProps<"/admin/tem
         <Link href="/admin/templates" className="text-sm underline underline-offset-4">
           All templates
         </Link>
-        <h1 className="text-xl font-semibold">{template.name}</h1>
+        <h1 className="text-3xl wrap-anywhere">{template.name}</h1>
       </div>
 
-      <Section title={`Prompt (version ${current.version})`}>
-        <PromptForm
-          templateId={template.id}
-          version={current.version}
-          readyProviders={readyProviders}
-          current={{
-            systemPrompt: current.system_prompt,
-            provider: current.provider,
-            model: current.model,
-          }}
-        />
-      </Section>
-
-      <Section title="Details">
-        <DetailsForm
-          templateId={template.id}
-          current={{ name: template.name, active: template.active }}
-        />
-      </Section>
+      <TemplateForm
+        templateId={template.id}
+        version={current.version}
+        readyProviders={readyProviders}
+        current={{
+          name: template.name,
+          description: template.description,
+          active: template.active,
+          deckColor: template.deckColor,
+          deckFont: template.deckFont,
+          systemPrompt: current.system_prompt,
+          provider: current.provider,
+          model: current.model,
+        }}
+      />
 
       <Section title="Banner">
-        {bannerUrl && <TemplateBanner url={bannerUrl} />}
+        <TemplateBanner url={bannerUrl} className="max-w-2xl" />
         <BannerForms templateId={template.id} hasBanner={template.bannerPath !== null} />
       </Section>
 
       <Section title="Version history">
-        <ol className="divide-y rounded-lg border text-sm">
+        <ol className="divide-y text-sm">
           {template.versions.map((version) => (
-            <li key={version.id} className="p-3">
+            <li key={version.id} className="py-3">
               <details>
                 <summary className="cursor-pointer">
                   <span className="font-medium">Version {version.version}</span>{" "}

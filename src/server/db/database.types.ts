@@ -61,14 +61,14 @@ isOneToOne: false
                   ]
                 },"prompt_templates": {
                   Row: {
-                    "active": boolean,"banner_path": string | null,"created_at": string,"current_version_id": string | null,"id": string,"name": string
+                    "active": boolean,"banner_path": string | null,"created_at": string,"current_version_id": string | null,"deck_color": string,"deck_font": string,"description": string,"id": string,"name": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"banner_path"?: string | null,"created_at"?: string,"current_version_id"?: string | null,"id"?: string,"name": string
+                    "active"?: boolean,"banner_path"?: string | null,"created_at"?: string,"current_version_id"?: string | null,"deck_color"?: string,"deck_font"?: string,"description"?: string,"id"?: string,"name": string
                   }
                   Update: {
-                    "active"?: boolean,"banner_path"?: string | null,"created_at"?: string,"current_version_id"?: string | null,"id"?: string,"name"?: string
+                    "active"?: boolean,"banner_path"?: string | null,"created_at"?: string,"current_version_id"?: string | null,"deck_color"?: string,"deck_font"?: string,"description"?: string,"id"?: string,"name"?: string
                   }
                   Relationships: [
                     {
@@ -107,14 +107,14 @@ isOneToOne: false
                   ]
                 },"runs": {
                   Row: {
-                    "cost_estimate": number | null,"created_at": string,"error": string | null,"finished_at": string | null,"id": string,"input": string,"output_json": Json | null,"output_text": string | null,"pptx_path": string | null,"started_at": string | null,"status": string,"template_name": string,"template_version_id": string,"tokens_in": number | null,"tokens_out": number | null,"user_id": string
+                    "cost_estimate": number | null,"created_at": string,"deck_color": string | null,"deck_font": string | null,"error": string | null,"finished_at": string | null,"id": string,"input": string,"output_json": Json | null,"output_text": string | null,"pptx_path": string | null,"started_at": string | null,"status": string,"template_name": string,"template_version_id": string,"tokens_in": number | null,"tokens_out": number | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cost_estimate"?: number | null,"created_at"?: string,"error"?: string | null,"finished_at"?: string | null,"id"?: string,"input": string,"output_json"?: Json | null,"output_text"?: string | null,"pptx_path"?: string | null,"started_at"?: string | null,"status"?: string,"template_name": string,"template_version_id": string,"tokens_in"?: number | null,"tokens_out"?: number | null,"user_id": string
+                    "cost_estimate"?: number | null,"created_at"?: string,"deck_color"?: string | null,"deck_font"?: string | null,"error"?: string | null,"finished_at"?: string | null,"id"?: string,"input": string,"output_json"?: Json | null,"output_text"?: string | null,"pptx_path"?: string | null,"started_at"?: string | null,"status"?: string,"template_name": string,"template_version_id": string,"tokens_in"?: number | null,"tokens_out"?: number | null,"user_id": string
                   }
                   Update: {
-                    "cost_estimate"?: number | null,"created_at"?: string,"error"?: string | null,"finished_at"?: string | null,"id"?: string,"input"?: string,"output_json"?: Json | null,"output_text"?: string | null,"pptx_path"?: string | null,"started_at"?: string | null,"status"?: string,"template_name"?: string,"template_version_id"?: string,"tokens_in"?: number | null,"tokens_out"?: number | null,"user_id"?: string
+                    "cost_estimate"?: number | null,"created_at"?: string,"deck_color"?: string | null,"deck_font"?: string | null,"error"?: string | null,"finished_at"?: string | null,"id"?: string,"input"?: string,"output_json"?: Json | null,"output_text"?: string | null,"pptx_path"?: string | null,"started_at"?: string | null,"status"?: string,"template_name"?: string,"template_version_id"?: string,"tokens_in"?: number | null,"tokens_out"?: number | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -138,7 +138,7 @@ isOneToOne: false
           }
           Functions: {
             "create_prompt_template":
-{ Args: { "p_created_by": string,"p_model": string,"p_name": string,"p_provider": string,"p_system_prompt": string }; Returns: string
+{ Args: { "p_created_by": string,"p_deck_color"?: string,"p_deck_font"?: string,"p_description"?: string,"p_model": string,"p_name": string,"p_provider": string,"p_system_prompt": string }; Returns: string
                            },
 "read_integration":
 { Args: { "p_id": string }; Returns: {
@@ -153,6 +153,9 @@ isOneToOne: false
                            },
 "save_prompt_version":
 { Args: { "p_created_by": string,"p_expected_version": number,"p_model": string,"p_provider": string,"p_system_prompt": string,"p_template_id": string }; Returns: number
+                           },
+"save_template":
+{ Args: { "p_active": boolean,"p_created_by": string,"p_deck_color": string,"p_deck_font": string,"p_description": string,"p_expected_version": number,"p_model": string,"p_name": string,"p_provider": string,"p_system_prompt": string,"p_template_id": string }; Returns: number
                            },
 "usage_by_month":
 { Args: { "p_from": string,"p_to": string }; Returns: {

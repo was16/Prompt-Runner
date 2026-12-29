@@ -9,59 +9,33 @@ import { LIMITS } from "@/config/limits";
 
 import {
   removeBannerAction,
-  savePromptAction,
-  updateDetailsAction,
+  saveTemplateAction,
+  type TemplateValues,
   uploadBannerAction,
-  type DetailsValues,
-  type PromptValues,
 } from "../actions";
-import { PromptFields } from "../prompt-fields";
+import { TemplateFields } from "../template-fields";
 
-type PromptFormProps = {
+type TemplateFormProps = {
   templateId: string;
   version: number;
   readyProviders: string[];
-  current: PromptValues;
+  current: TemplateValues;
 };
 
-export function PromptForm({ templateId, version, readyProviders, current }: PromptFormProps) {
-  const [state, action] = useActionState(savePromptAction, null);
+export function TemplateForm({ templateId, version, readyProviders, current }: TemplateFormProps) {
+  const [state, action] = useActionState(saveTemplateAction, null);
   return (
-    <form action={action} className="space-y-4">
+    <form action={action} className="space-y-5 rounded-xl border bg-card p-5">
       <input type="hidden" name="template_id" value={templateId} />
       <input type="hidden" name="expected_version" value={version} />
-      <PromptFields values={state?.values ?? current} readyProviders={readyProviders} />
+      <TemplateFields values={state?.values ?? current} readyProviders={readyProviders} showActive />
       <FormMessage result={state} />
-      <SubmitButton>Save prompt</SubmitButton>
-    </form>
-  );
-}
-
-export function DetailsForm({ templateId, current }: { templateId: string; current: DetailsValues }) {
-  const [state, action] = useActionState(updateDetailsAction, null);
-  const values = state?.values ?? current;
-  return (
-    <form action={action} className="space-y-4">
-      <input type="hidden" name="template_id" value={templateId} />
-      <FormField
-        label="Name"
-        name="name"
-        defaultValue={values.name}
-        maxLength={LIMITS.templateName}
-        autoComplete="off"
-      />
-      <label className="flex items-center gap-2 text-sm">
-        <input
-          key={String(values.active)}
-          type="checkbox"
-          name="active"
-          defaultChecked={values.active}
-          className="size-4 accent-primary"
-        />
-        Active: people can see and run this template
-      </label>
-      <FormMessage result={state} />
-      <SubmitButton>Save details</SubmitButton>
+      <div className="flex flex-wrap items-center gap-3">
+        <SubmitButton>Save changes</SubmitButton>
+        <p className="text-xs text-muted-foreground">
+          Changing the prompt, provider or model creates version {version + 1}.
+        </p>
+      </div>
     </form>
   );
 }

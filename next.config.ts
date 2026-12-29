@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
     // Room for a 2 MB banner plus the form around it (see src/config/limits.ts).
     serverActions: { bodySizeLimit: "3mb" },
   },
+  // Read from disk while building a deck, which the bundler cannot see.
+  outputFileTracingIncludes: { "/**": ["./assets/fonts/*.ttf"] },
   turbopack: {
     rules: {
       "*.css": {

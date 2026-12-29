@@ -50,7 +50,7 @@ function runCost(run: Run): string {
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
     <section aria-labelledby={id} className="space-y-3">
-      <h2 id={id} className="font-medium">
+      <h2 id={id} className="text-lg">
         {title}
       </h2>
       {children}
@@ -75,7 +75,7 @@ export default async function UsagePage({ searchParams }: PageProps<"/admin/usag
   return (
     <>
       <div className="space-y-2">
-        <h1 className="text-xl font-semibold">Usage in {formatMonth(month)}</h1>
+        <h1 className="text-3xl wrap-anywhere">Usage in {formatMonth(month)}</h1>
         <nav aria-label="Months" className="flex gap-4 text-sm">
           <Link href={monthPath(addMonths(month, -1))} className={link}>
             Previous month
@@ -88,11 +88,11 @@ export default async function UsagePage({ searchParams }: PageProps<"/admin/usag
         </nav>
       </div>
 
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-5">
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-5">
         {totals.map(([label, value]) => (
           <div key={label} className="bg-background p-3 last:col-span-2 sm:last:col-span-1">
             <dt className="text-xs text-muted-foreground">{label}</dt>
-            <dd className="text-lg font-semibold tabular-nums">{value}</dd>
+            <dd className="font-heading text-2xl font-medium tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>

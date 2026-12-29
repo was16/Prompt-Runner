@@ -117,4 +117,4 @@ No migration. `runs.output_json` stores the new shape. Past runs keep the old on
 | --- | --- | --- |
 | 1 | Who chooses the layout | The model, per slide, with bullets as the safe fallback |
 | 2 | Which layouts | The four above. Charts would need reliable numeric data and could come later. |
-| 3 | Colors | One design for all templates. The banner gives each template its identity. |
+| 3 | Colors | One design for all templates. The banner gives each template its identity. Changed by [P7](P7-visual-identity.md#slide-colors), which adds a color and font per template and run. |

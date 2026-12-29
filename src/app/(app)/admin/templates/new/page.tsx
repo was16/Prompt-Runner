@@ -11,7 +11,7 @@ export default async function NewTemplatePage() {
   await requireAdmin();
   return (
     <>
-      <h1 className="text-xl font-semibold">New template</h1>
+      <h1 className="text-3xl wrap-anywhere">New template</h1>
       <NewTemplateForm readyProviders={await listReadyProviders()} />
     </>
   );

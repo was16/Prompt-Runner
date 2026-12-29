@@ -1,5 +1,6 @@
 import "server-only";
 
+import { deckStyle } from "@/config/deck-style";
 import { LIMITS, RUN_TIMEOUT_MS } from "@/config/limits";
 import type { ProviderId } from "@/config/providers";
 import { createAdminClient } from "@/server/db/admin-client";
@@ -75,6 +76,7 @@ export async function executeRun(runId: string): Promise<void> {
     templateName: run.template_name,
     createdAt: run.created_at,
     bannerPath: template.banner_path,
+    style: deckStyle(run.deck_color, run.deck_font),
     ownerEmail: run.owner.email,
   };
 
@@ -115,7 +117,7 @@ async function claimRun(runId: string) {
     .eq("id", runId)
     .eq("status", "queued")
     .select(
-      "input, template_name, created_at, owner:profiles(email), version:prompt_versions(system_prompt, provider, model, template:prompt_templates!prompt_versions_template_id_fkey(banner_path))",
+      "input, template_name, created_at, deck_color, deck_font, owner:profiles(email), version:prompt_versions(system_prompt, provider, model, template:prompt_templates!prompt_versions_template_id_fkey(banner_path))",
     )
     .maybeSingle();
   if (error) console.error("Starting a run failed", { runId, message: error.message });

@@ -6,11 +6,10 @@ import { requireAdmin, requireUser } from "@/server/auth/current-user";
 import { createAdminClient } from "@/server/db/admin-client";
 import { createSessionClient } from "@/server/db/session-client";
 import {
-  detailsSchema,
   expectedVersionSchema,
   newTemplateSchema,
-  promptSchema,
   templateIdSchema,
+  templateSchema,
 } from "@/server/templates/template-input";
 
 const TRY_AGAIN = "The template could not be saved. Try again shortly.";
@@ -23,16 +22,38 @@ export async function listAvailableTemplates() {
   const supabase = await createSessionClient();
   const { data, error } = await supabase
     .from("prompt_templates")
-    .select("id, name")
+    .select("id, name, description, deck_color, deck_font, banner_path, current_version_id")
     // Row level security already hides inactive templates from users, but not from admins.
     .eq("active", true)
     .not("current_version_id", "is", null)
     .order("name");
   if (error) throw new Error(`Could not list templates: ${error.message}`);
-  return data;
+
+  // Users cannot read versions, so the admin client fetches the one harmless column.
+  const { data: versions, error: versionsError } = await createAdminClient()
+    .from("prompt_versions")
+    .select("id, provider")
+    .in(
+      "id",
+      data.flatMap(({ current_version_id: id }) => id ?? []),
+    );
+  if (versionsError) throw new Error(`Could not load the versions: ${versionsError.message}`);
+  const providers = new Map(versions.map(({ id, provider }) => [id, provider]));
+
+  return data.map((template) => ({
+    id: template.id,
+    name: template.name,
+    description: template.description,
+    deckColor: template.deck_color,
+    deckFont: template.deck_font,
+    bannerPath: template.banner_path,
+    externalProvider: PROVIDERS.some(
+      ({ id, external }) => external && id === providers.get(template.current_version_id ?? ""),
+    ),
+  }));
 }
 
-/** Everything needed to show and run an active template. The system prompt stays out of it. */
+/** What a run needs from an active template. */
 export async function getRunnableTemplate(id: unknown) {
   await requireUser();
   const parsedId = templateIdSchema.safeParse(id);
@@ -42,27 +63,19 @@ export async function getRunnableTemplate(id: unknown) {
   const supabase = await createSessionClient();
   const { data, error } = await supabase
     .from("prompt_templates")
-    .select("id, name, banner_path, current_version_id")
+    .select("id, name, deck_color, deck_font, current_version_id")
     .eq("id", parsedId.data)
     .eq("active", true)
     .maybeSingle();
   if (error) throw new Error(`Could not load the template: ${error.message}`);
   if (!data?.current_version_id) return null;
 
-  // Users cannot read versions, so the admin client fetches the one harmless column.
-  const { data: version, error: versionError } = await createAdminClient()
-    .from("prompt_versions")
-    .select("provider")
-    .eq("id", data.current_version_id)
-    .single();
-  if (versionError) throw new Error(`Could not load the version: ${versionError.message}`);
-
   return {
     id: data.id,
     name: data.name,
-    bannerPath: data.banner_path,
+    deckColor: data.deck_color,
+    deckFont: data.deck_font,
     versionId: data.current_version_id,
-    externalProvider: PROVIDERS.some(({ id, external }) => id === version.provider && external),
   };
 }
 
@@ -74,11 +87,11 @@ export async function listTemplates() {
   const { data, error } = await supabase
     .from("prompt_templates")
     .select(
-      "id, name, active, current:prompt_versions!prompt_templates_current_version_fkey(version, provider, model)",
+      "id, name, active, banner_path, current:prompt_versions!prompt_templates_current_version_fkey(version, provider, model)",
     )
     .order("name");
   if (error) throw new Error(`Could not list templates: ${error.message}`);
-  return data;
+  return data.map(({ banner_path: bannerPath, ...template }) => ({ ...template, bannerPath }));
 }
 
 export async function getTemplate(id: string) {
@@ -88,7 +101,7 @@ export async function getTemplate(id: string) {
 
   const { data: template, error } = await supabase
     .from("prompt_templates")
-    .select("id, name, active, banner_path, current_version_id")
+    .select("id, name, description, active, deck_color, deck_font, banner_path, current_version_id")
     .eq("id", id)
     .maybeSingle();
   if (error) throw new Error(`Could not load the template: ${error.message}`);
@@ -107,7 +120,10 @@ export async function getTemplate(id: string) {
   return {
     id: template.id,
     name: template.name,
+    description: template.description,
     active: template.active,
+    deckColor: template.deck_color,
+    deckFont: template.deck_font,
     bannerPath: template.banner_path,
     current,
     versions,
@@ -121,6 +137,9 @@ export async function createTemplate(input: unknown): Promise<ActionResult & { i
 
   const { data, error } = await createAdminClient().rpc("create_prompt_template", {
     p_name: parsed.data.name,
+    p_description: parsed.data.description,
+    p_deck_color: parsed.data.deckColor,
+    p_deck_font: parsed.data.deckFont,
     p_system_prompt: parsed.data.systemPrompt,
     p_provider: parsed.data.provider,
     p_model: parsed.data.model,
@@ -133,7 +152,8 @@ export async function createTemplate(input: unknown): Promise<ActionResult & { i
   return { ok: true, id: data };
 }
 
-export async function savePrompt(
+/** Saves details and prompt together. Only a changed prompt, provider or model adds a version. */
+export async function saveTemplate(
   id: unknown,
   expectedVersion: unknown,
   input: unknown,
@@ -142,12 +162,17 @@ export async function savePrompt(
   const parsedId = templateIdSchema.safeParse(id);
   const parsedVersion = expectedVersionSchema.safeParse(expectedVersion);
   if (!parsedId.success || !parsedVersion.success) return { ok: false, message: NOT_FOUND };
-  const parsed = promptSchema.safeParse(input);
+  const parsed = templateSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
 
-  const { data, error } = await createAdminClient().rpc("save_prompt_version", {
+  const { data, error } = await createAdminClient().rpc("save_template", {
     p_template_id: parsedId.data,
     p_expected_version: parsedVersion.data,
+    p_name: parsed.data.name,
+    p_description: parsed.data.description,
+    p_active: parsed.data.active,
+    p_deck_color: parsed.data.deckColor,
+    p_deck_font: parsed.data.deckFont,
     p_system_prompt: parsed.data.systemPrompt,
     p_provider: parsed.data.provider,
     p_model: parsed.data.model,
@@ -162,33 +187,14 @@ export async function savePrompt(
   }
   if (error?.code === "PT404") return { ok: false, message: NOT_FOUND };
   if (error) {
-    console.error("Saving a prompt version failed", error.code, error.message);
+    console.error("Saving a template failed", error.code, error.message);
     return { ok: false, message: TRY_AGAIN };
   }
 
-  // The generated type misses that the function returns null when nothing changed.
+  // The generated type misses that the function returns null when the prompt did not change.
   const version = data as number | null;
   return {
     ok: true,
-    message: version === null ? "There is nothing to save." : `Saved as version ${version}.`,
+    message: version === null ? "Changes saved." : `Saved as version ${version}.`,
   };
-}
-
-export async function updateDetails(id: unknown, input: unknown): Promise<ActionResult> {
-  await requireAdmin();
-  const parsedId = templateIdSchema.safeParse(id);
-  if (!parsedId.success) return { ok: false, message: NOT_FOUND };
-  const parsed = detailsSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
-
-  const { data, error } = await createAdminClient()
-    .from("prompt_templates")
-    .update(parsed.data)
-    .eq("id", parsedId.data)
-    .select("id");
-  if (error) {
-    console.error("Updating a template failed", error.code, error.message);
-    return { ok: false, message: TRY_AGAIN };
-  }
-  return data.length === 1 ? { ok: true, message: "Details saved." } : { ok: false, message: NOT_FOUND };
 }

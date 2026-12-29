@@ -1,6 +1,6 @@
 # S1 — Repository security
 
-**Status:** approved on 2026-12-29
+**Status:** implemented on 2026-12-29
 
 ## 1. Context
 
@@ -25,7 +25,7 @@ The repository is public, so anyone can read it, fork it and open pull requests.
 ### In the repository
 
 - **`SECURITY.md`:** how to report a problem in private, which version gets fixes (`main`), and what is expected behavior, such as the public passwords of the local seed.
-- **`.github/dependabot.yml`:** one grouped pull request a month for npm and one for Actions.
+- **`.github/dependabot.yml`:** one grouped pull request a month for npm and one for Actions. For npm, it skips major versions, which can break the project. Security updates are not affected.
 - **CI:** actions pinned to a full commit hash, with the version in a comment. Dependabot keeps them current.
 - **README:** a short security section that links to `SECURITY.md`.
 

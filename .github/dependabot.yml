@@ -7,6 +7,10 @@ updates:
     groups:
       npm:
         patterns: ["*"]
+    # Major versions can break the project, so a person starts them. Security updates still come.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
